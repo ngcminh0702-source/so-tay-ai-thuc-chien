@@ -9,7 +9,7 @@ const stationHeaders = { Authorization: "Bearer test-station-key" };
 const webhookHeaders = { "X-Telegram-Bot-Api-Secret-Token": "test-webhook-secret" };
 const chat = { id: -10001 };
 
-function setup(t) {
+function setup(t, { githubStatus } = {}) {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(schema);
   t.after(() => sqlite.close());
@@ -54,8 +54,11 @@ function setup(t) {
   const fileBytes = Uint8Array.of(0, 128, 255);
   t.mock.method(globalThis, "fetch", async (input, options) => {
     const url = new URL(input);
-    assert.equal(url.origin, "https://api.telegram.org");
     calls.push({ url, options });
+    if (url.origin === "https://api.github.com" && githubStatus !== undefined) {
+      return new Response(null, { status: githubStatus });
+    }
+    assert.equal(url.origin, "https://api.telegram.org");
     if (url.pathname === "/bottest-bot-token/sendMessage") {
       return Response.json({ ok: true, result: { message_id: 999 } });
     }
@@ -159,7 +162,7 @@ test("webhook stores a single URL, acknowledges it once and deduplicates deliver
   assert.equal(new Date(row.created_at).toISOString(), row.created_at);
   assert.deepEqual(replies(), [{
     chat_id: String(chat.id),
-    text: "✅ Đã lưu vào hàng đợi Sổ Tay AI. Khi mở máy tính, bấm đúp Xu_Ly_Sach_AI.bat để xử lý.",
+    text: "✅ Đã lưu vào hàng đợi Sổ Tay AI. Gõ /run để xử lý ngay hoặc chờ lịch tự động mỗi 2 giờ.",
   }]);
 });
 
@@ -201,8 +204,72 @@ test("Telegram commands return guidance and grouped counts without queuing comma
     assert.equal((await webhook({ message: { message_id: id, chat, text } })).status, 200);
   }
   assert.equal(rows().length, 1);
-  assert.match(replies()[1].text, /Facebook.*TikTok.*GitHub.*Xu_Ly_Sach_AI\.bat/);
+  assert.match(replies()[1].text, /Facebook.*TikTok.*GitHub.*\/run.*\/status/);
   assert.equal(replies()[2].text, "Chờ xử lý: 0\nCần ảnh chụp: 0\nĐã xong: 1\nĐã bỏ qua: 0");
+});
+
+test("/run dispatches the workflow on main and confirms a GitHub 204", async (t) => {
+  const { env, webhook, calls, rows, replies } = setup(t, { githubStatus: 204 });
+  env.GITHUB_DISPATCH_TOKEN = "test-dispatch-token";
+  const response = await webhook({ message: { message_id: 1, chat, text: "/run" } });
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 2);
+  const [{ url, options }] = calls;
+  assert.equal(url.href, "https://api.github.com/repos/ngcminh0702-source/so-tay-ai-thuc-chien/actions/workflows/process-queue.yml/dispatches");
+  assert.deepEqual(options, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer test-dispatch-token",
+      Accept: "application/vnd.github+json",
+      "User-Agent": "so-tay-ai-queue-bot",
+      "Content-Type": "application/json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    body: '{"ref":"main"}',
+    redirect: "manual",
+  });
+  assert.deepEqual(rows(), []);
+  assert.deepEqual(replies(), [{
+    chat_id: String(chat.id),
+    text: "🚀 Đã kích hoạt xử lý trên mây (GitHub Actions)! Chờ khoảng 1–2 phút sẽ có báo cáo và link đọc bài mới ngay tại đây.",
+  }]);
+});
+
+test("/run reports missing configuration without calling GitHub", async (t) => {
+  const { webhook, calls, rows, replies } = setup(t);
+  const response = await webhook({ message: { message_id: 1, chat, text: "/run" } });
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(rows(), []);
+  assert.match(replies()[0].text, /\/run chưa được cấu hình token GitHub/);
+});
+
+for (const status of [403, 500]) {
+  test(`/run reports GitHub ${status} without logging the token`, async (t) => {
+    const { env, webhook, calls, rows, replies } = setup(t, { githubStatus: status });
+    const logs = t.mock.method(console, "error", () => {});
+    env.GITHUB_REPO = "test-owner/test-repo";
+    env.GITHUB_DISPATCH_TOKEN = "test-dispatch-token";
+    const response = await webhook({ message: { message_id: 1, chat, text: "/run" } });
+    assert.equal(response.status, 200);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].url.pathname, "/repos/test-owner/test-repo/actions/workflows/process-queue.yml/dispatches");
+    assert.deepEqual(rows(), []);
+    assert.match(replies()[0].text, /Không thể kích hoạt xử lý trên mây/);
+    assert.equal(logs.mock.callCount(), 1);
+    assert.deepEqual(JSON.parse(logs.mock.calls[0].arguments[0]), {
+      service: "so-tay-ai-queue-bot", event: "github_dispatch_failed", status,
+    });
+  });
+}
+
+test("/run ignores unauthorized chats before dispatching", async (t) => {
+  const { env, webhook, rows, calls } = setup(t, { githubStatus: 204 });
+  env.GITHUB_DISPATCH_TOKEN = "test-dispatch-token";
+  const response = await webhook({ message: { message_id: 1, chat: { id: 10001 }, text: "/run" } });
+  assert.deepEqual(await response.json(), { ok: true, ignored: "unauthorized_chat" });
+  assert.deepEqual(rows(), []);
+  assert.deepEqual(calls, []);
 });
 
 test("pending queue requires bearer auth and returns the oldest 200 pending rows", async (t) => {

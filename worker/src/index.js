@@ -1,8 +1,8 @@
 const SERVICE = "so-tay-ai-queue-bot";
 const TELEGRAM_API = "https://api.telegram.org";
 const STATUSES = new Set(["done", "need_screenshot", "skipped", "error", "pending"]);
-const SAVED_MESSAGE = "✅ Đã lưu vào hàng đợi Sổ Tay AI. Khi mở máy tính, bấm đúp Xu_Ly_Sach_AI.bat để xử lý.";
-const START_MESSAGE = "Gửi link Facebook (FB), TikTok, GitHub hoặc ảnh chụp màn hình bài viết kèm bình luận. Khi mở máy tính, bấm đúp Xu_Ly_Sach_AI.bat để xử lý.";
+const SAVED_MESSAGE = "✅ Đã lưu vào hàng đợi Sổ Tay AI. Gõ /run để xử lý ngay hoặc chờ lịch tự động mỗi 2 giờ.";
+const START_MESSAGE = "Gửi link Facebook (FB), TikTok, GitHub, ảnh chụp màn hình hoặc video. Gõ /run để xử lý ngay trên điện thoại, không cần mở PC. Gõ /status để xem hàng đợi.";
 const encoder = new TextEncoder();
 
 export async function safeEqual(value, expected) {
@@ -40,8 +40,36 @@ function error(status, code) {
   return Response.json({ ok: false, error: code }, { status });
 }
 
-function logError(event) {
-  console.error(JSON.stringify({ service: SERVICE, event }));
+function logError(event, details) {
+  console.error(JSON.stringify({ service: SERVICE, event, ...details }));
+}
+
+async function dispatchQueue(env) {
+  if (!env.GITHUB_DISPATCH_TOKEN) {
+    return "⚙️ /run chưa được cấu hình token GitHub (GITHUB_DISPATCH_TOKEN).";
+  }
+  const repo = env.GITHUB_REPO || "ngcminh0702-source/so-tay-ai-thuc-chien";
+  try {
+    const response = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/process-queue.yml/dispatches`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_DISPATCH_TOKEN}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": SERVICE,
+        "Content-Type": "application/json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      body: JSON.stringify({ ref: "main" }),
+      redirect: "manual",
+    });
+    if (response.ok) {
+      return "🚀 Đã kích hoạt xử lý trên mây (GitHub Actions)! Chờ khoảng 1–2 phút sẽ có báo cáo và link đọc bài mới ngay tại đây.";
+    }
+    logError("github_dispatch_failed", { status: response.status });
+  } catch {
+    logError("github_dispatch_failed", { reason: "request_failed" });
+  }
+  return "❌ Không thể kích hoạt xử lý trên mây qua GitHub Actions. Vui lòng thử lại sau.";
 }
 
 async function readJson(request) {
@@ -144,8 +172,10 @@ async function telegramWebhook(request, env) {
   }
 
   const command = message.text?.trim().split(/\s+/, 1)[0];
-  if (command === "/start" || command === "/status") {
-    const reply = command === "/start" ? START_MESSAGE : await statusMessage(env.DB);
+  if (command === "/start" || command === "/status" || command === "/run") {
+    let reply = START_MESSAGE;
+    if (command === "/status") reply = await statusMessage(env.DB);
+    if (command === "/run") reply = await dispatchQueue(env);
     try {
       await sendMessage(env, chatId, reply);
     } catch {

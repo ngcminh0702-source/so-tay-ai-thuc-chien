@@ -775,7 +775,7 @@ def load_config(path, dry_run):
     strings = ["worker_url", "station_api_key", "gemini_api_key", "tier1_model", "tier2_model",
                "engine", "reader_url"]
     if not dry_run:
-        strings.extend(("telegram_bot_token", "admin_url"))
+        strings.append("admin_url")
     for key in strings:
         value = config.get(key)
         if not isinstance(value, str) or (key != "gemini_api_key" and not value.strip()):
@@ -792,14 +792,8 @@ def load_config(path, dry_run):
         raise StationError("worker_url phải là URL HTTPS")
     if not public_url(config["reader_url"]):
         raise StationError("reader_url phải là URL HTTP hoặc HTTPS")
-    if not dry_run:
-        chat_id = config.get("telegram_chat_id")
-        if not re.fullmatch(r"-?\d+", str(chat_id)):
-            raise StationError("telegram_chat_id phải là ID dạng số")
-        if not re.fullmatch(r"\d+:[A-Za-z0-9_-]+", config["telegram_bot_token"]):
-            raise StationError("telegram_bot_token không đúng định dạng")
-        if not public_url(config["admin_url"]):
-            raise StationError("admin_url phải là URL HTTP hoặc HTTPS")
+    if not dry_run and not public_url(config["admin_url"]):
+        raise StationError("admin_url phải là URL HTTP hoặc HTTPS")
     return config
 
 
@@ -808,6 +802,8 @@ def run(config, args, tmp_dir):
     bundles = group_queue(worker.pending())[:args.limit]
     if not bundles:
         logging.info("Hàng đợi trống. Không có mục cần xử lý.")
+        if not args.dry_run and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+            send_telegram(config, f"Hàng đợi trống. Không có mục cần xử lý.\nĐọc ngay: {config['reader_url']}")
         return 0
     push = config["git_auto_push"] and not args.dry_run
     auto_publish = config.get("auto_publish", True)

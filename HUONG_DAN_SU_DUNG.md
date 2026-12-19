@@ -13,13 +13,14 @@
 1. **Gom tin trên điện thoại (24/7, kể cả khi tắt PC):**
    - Thấy bài Facebook / TikTok / kho GitHub hay → gửi thẳng link (hoặc gửi **album ảnh chụp bài viết + bình luận top**) vào **`@so_tay_AI_bot`**.
    - Bot trả lời `✅ Đã lưu vào hàng đợi Sổ Tay AI`. (Gõ `/status` bất cứ lúc nào để xem số bài đang chờ.)
-2. **Xử lý 1 chạm trên máy tính:**
-   - Khi mở máy Windows, **bấm đúp** vào file **`Xu_Ly_Sach_AI.bat`**.
-   - Trạm kéo hàng đợi, gom album và chạy AI 2 tầng để kiểm chứng GitHub và chấm điểm theo `radar.md`. Nếu Facebook chặn tải video và chưa có ảnh, bot sẽ yêu cầu ảnh chụp màn hình.
-   - Theo mặc định, bài đạt yêu cầu được ghi thẳng vào chương tương ứng trong `data/chapters.json` và xuất hiện trên Web Đọc `/` sau khi GitHub Pages cập nhật. Bài bị lọc vào Skip Log. Báo cáo Telegram có hai link **Đọc ngay** và **Quản lý/Xóa bài**.
+2. **Xử lý trên điện thoại, kể cả khi tắt PC**
+   - Sau khi gửi link, ảnh hoặc video và thấy bot xác nhận, gõ `/run` ngay trong Telegram hoặc chờ GitHub Actions tự kiểm tra hàng đợi mỗi 2 giờ.
+   - Sau khoảng 1–2 phút cho lượt xử lý ngắn, mở link **Đọc ngay** trong báo cáo Telegram để xem bài mới trên Web Đọc `/`. Có thể cần đợi thêm nếu hàng đợi dài hoặc GitHub Pages đang cập nhật.
+   - Bài đạt yêu cầu được xuất bản tự động. Bài bị lọc vào Skip Log. Nếu Facebook chặn tải video và chưa có ảnh, bot sẽ yêu cầu ảnh chụp màn hình.
+   - Bạn cũng có thể chạy `Xu_Ly_Sach_AI.bat` để xử lý từ máy Windows.
 3. **Quản lý bài tại `/admin`**
    - Mở **Bố cục & Bài viết** để sửa hoặc xóa bài và lưu thay đổi lên GitHub. Tab này tự mở khi hàng đợi nháp trống.
-   - Đặt `"auto_publish": false` trong `station\config.local.json` để đưa các bài đạt yêu cầu vào **Duyệt nháp** trước khi xuất bản.
+   - Khi xử lý bằng trạm Windows, đặt `"auto_publish": false` trong `station\config.local.json` để đưa các bài đạt yêu cầu vào **Duyệt nháp** trước khi xuất bản.
 
 ---
 
@@ -45,3 +46,10 @@ Mặc định Trạm Windows tự chạy bằng **Codex CLI (gói ChatGPT đang 
 - **Gộp bài trùng chủ đề** tự gợi ý các cặp có chung kho GitHub, tag hoặc từ khóa. Bấm **Chọn cặp này để gộp** để mở bản gộp điền sẵn, hoặc tự chọn từ hai bài trở lên. Kiểm tra nội dung rồi xuất bản bản gộp.
 - **Quản lý `radar.md`:** Chỉnh trực tiếp hồ sơ công việc/mục tiêu (hoặc trao đổi với Antigravity để tự cập nhật & commit).
 - **Skip Log:** Xem các bài đã bị lọc và bấm **Khôi phục 1 bấm** để đưa lại về hàng đợi nháp nếu muốn dùng lại.
+
+## 6. Cài đặt một lần cho xử lý trên mây
+
+1. Đưa workflow `process-queue.yml` lên nhánh mặc định `main` và bật GitHub Actions cho kho.
+2. Trong kho GitHub, mở **Settings → Secrets and variables → Actions**. Thêm `WORKER_URL` (URL HTTPS gốc của Worker), `STATION_API_KEY` (cùng giá trị với secret trên Worker) và `GEMINI_API_KEY`.
+3. Tạo fine-grained PAT chỉ cho kho này với quyền **Contents: Read and write**. Lưu vào Actions secret `PAGES_PUBLISH_TOKEN` để lần đẩy dữ liệu từ workflow kích hoạt GitHub Pages. Giữ nguồn xuất bản Pages ở `main` và `/(root)`. [Tài liệu cấu hình nguồn GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+4. Tạo fine-grained PAT chỉ cho kho này với quyền **Actions: Read and write**. Lưu vào Cloudflare Worker secret `GITHUB_DISPATCH_TOKEN` (ví dụ `wrangler secret put GITHUB_DISPATCH_TOKEN` trong thư mục `worker`) và triển khai Worker có hỗ trợ `/run`.

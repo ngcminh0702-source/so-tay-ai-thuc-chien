@@ -1,0 +1,66 @@
+name: Process AI Handbook Queue
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */2 * * *"
+
+permissions: { contents: write }
+concurrency: { group: process-queue, cancel-in-progress: false }
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          # A push with the default GITHUB_TOKEN cannot trigger a Pages build.
+          token: ${{ secrets.PAGES_PUBLISH_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install media tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python3 -m pip install --upgrade yt-dlp
+      - name: Configure Git author
+        run: |
+          git config user.name 'ngcminh0702-source'
+          git config user.email 'ngcminh0702@gmail.com'
+      - name: Generate station configuration
+        env:
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+          STATION_API_KEY: ${{ secrets.STATION_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          umask 077
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          config = {}
+          for name in ("WORKER_URL", "STATION_API_KEY", "GEMINI_API_KEY"):
+              value = os.environ.get(name, "").strip()
+              if not value:
+                  raise SystemExit(f"Missing Actions secret: {name}")
+              config[name.lower()] = value
+          config.update(
+              engine="gemini_api",
+              tier1_model="gemini-2.5-flash",
+              tier2_model="gemini-2.5-pro",
+              auto_publish=True,
+              git_auto_push=True,
+              reader_url="https://ngcminh0702-source.github.io/so-tay-ai-thuc-chien/",
+              admin_url="https://ngcminh0702-source.github.io/so-tay-ai-thuc-chien/admin/",
+          )
+          Path("station/config.ci.json").write_text(json.dumps(config), encoding="utf-8")
+          PY
+      - name: Process queued items
+        run: python3 station/pipeline.py --config station/config.ci.json
+      - name: Remove station configuration
+        if: always()
+        run: rm -f station/config.ci.json

@@ -1,6 +1,7 @@
 .env
 *.env
 station/config.local.json
+station/config.ci.json
 station/tmp/
 station/logs/
 __pycache__/
