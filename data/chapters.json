@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-19T18:50:00+07:00"
+    "updated_at": "2026-12-19T21:07:32+07:00"
   },
   "chapters": [
     {
@@ -371,6 +371,56 @@
           ],
           "created_at": "2026-12-19T18:50:00+07:00",
           "updated_at": "2026-12-19T18:50:00+07:00"
+        },
+        {
+          "id": "entry-queue-3f5823c4850a8913c95088978e36480621d076e408728f629b9c94fbbe926e58",
+          "title": "Thử nghiệm Distilly để đóng gói quy trình kiểm tra hồ sơ ATTP thành Agent Skill",
+          "status": "tham_khao",
+          "tags": [
+            "Distilly",
+            "Agent Skills",
+            "GitHub",
+            "ATTP",
+            "8-Gate"
+          ],
+          "summary": "Distilly, trước đây là COLLEAGUE.SKILL, chuyển tài liệu mẫu thành gói Agent Skill có thể rà soát và chỉnh sửa. Có thể thử công cụ trên một bước kiểm tra tính đầy đủ của hồ sơ tự công bố trong Google Sheets 8-Gate.",
+          "problem": "Tiêu chí kiểm tra hồ sơ nằm rải rác trong checklist và ví dụ xử lý. Khi chuyển thành hướng dẫn cho AI, cần giữ được căn cứ của từng tiêu chí và kiểm tra khả năng nhận diện hồ sơ thiếu.",
+          "workflow_steps": [
+            "Chọn một cổng 8-Gate dùng để kiểm tra tính đầy đủ của hồ sơ. Chuẩn bị checklist được phép sử dụng và bộ hồ sơ giả lập có cả trường hợp đủ, thiếu và mâu thuẫn.",
+            "Đối chiếu danh sách môi trường được README hỗ trợ và rà soát nội dung skill trước khi thử trong một dự án riêng. Dùng checklist Markdown và ví dụ giả lập làm đầu vào.",
+            "Rà soát bản nháp skill theo từng tiêu chí. Giữ các quy tắc truy được về checklist, ghi rõ điều kiện cần chuyển người duyệt và bỏ phần mô phỏng phong cách cá nhân.",
+            "Chạy thử trên các tình huống giữ lại, đối chiếu kết quả với đáp án do người duyệt lập và ghi lỗi bỏ sót, cảnh báo nhầm cùng thời gian xử lý vào Google Sheets. Chỉ cân nhắc tích hợp sau khi người phụ trách duyệt."
+          ],
+          "radar_fit": {
+            "score": 7,
+            "reason": "Khớp trực tiếp với mục tiêu đóng gói quy trình thành AI Skills và có bài thử cụ thể cho hồ sơ tự công bố trong 8-Gate. Chưa có kết quả chạy thử trên hồ sơ ATTP hoặc số liệu tiết kiệm thời gian."
+          },
+          "trust_check": {
+            "verdict": "Đã xác minh kho và tài liệu mô tả, chưa kiểm chứng hiệu quả thực tế",
+            "notes": "README xác nhận tên cũ COLLEAGUE.SKILL, mô tả đầu vào PDF, email, Markdown và dữ liệu từ một số ứng dụng nhắn tin. Báo cáo kỹ thuật trên arXiv mô tả hai phần của skill, gồm năng lực chuyên môn và hành vi giao tiếp. Báo cáo và mục cập nhật README ngày 01/06/2026 đều ghi 215 skill từ 165 người đóng góp. Hai nguồn này không xác nhận con số 202 skill và 139 người đóng góp ghi trên khung hình. Chưa chạy thử và chưa xác minh độ chính xác trên hồ sơ ATTP. Trường last_commit lưu ngày UTC lấy từ pushed_at do GitHub API cung cấp. Mốc này cho biết lần push được API ghi nhận và chưa đủ để xác định thời điểm commit mới nhất trên nhánh mặc định, nội dung thay đổi hay mức độ bảo trì. Ngày hoạt động kho lấy từ GitHub pushed_at."
+          },
+          "repo_info": {
+            "url": "https://github.com/titanwings/distilly",
+            "stars": 27242,
+            "last_commit": "2026-10-13",
+            "license": "MIT"
+          },
+          "sources": [
+            {
+              "label": "README chính thức của Distilly",
+              "url": "https://github.com/titanwings/distilly#readme"
+            },
+            {
+              "label": "Báo cáo kỹ thuật COLLEAGUE.SKILL trên arXiv",
+              "url": "https://arxiv.org/abs/2605.31264"
+            },
+            {
+              "label": "Tài liệu chính thức về Agent Skills của Google Antigravity",
+              "url": "https://antigravity.google/docs/skills/"
+            }
+          ],
+          "created_at": "2026-12-19T21:07:32+07:00",
+          "updated_at": "2026-12-19T21:07:32+07:00"
         }
       ]
     },
