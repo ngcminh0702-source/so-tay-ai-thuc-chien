@@ -12,7 +12,7 @@ const uid = type => type + '-' + crypto.randomUUID();
 let config, data, hashes, layout, busy = false, dirty = false;
 const radar = $('#editor textarea');
 const tabs = {drafts:'Duyệt nháp',layout:'Bố cục & Bài viết',merge:'Gộp bài trùng chủ đề',radar:'Radar',skip:'Skip Log'};
-let tab = 'drafts';
+let tab;
 
 function toast(message, error = false) {
   const box = document.createElement('div');
@@ -75,6 +75,7 @@ async function load() {
   if (next.book.chapters?.length !== 6 || !next.drafts.drafts || !next.log.items) throw Error('Dữ liệu sách không đúng cấu trúc.');
   hashes = shas;
   data = next;
+  tab ??= data.drafts.drafts.length ? 'drafts' : 'layout';
   resetLayout();
   radar.value = data.radar;
   preview();
@@ -141,7 +142,7 @@ login.onsubmit = event => {
     !/^[\w-]+$/.test(settings.owner) || settings.branch.includes('..')) return toast('Kiểm tra token, tên kho và nhánh.',true);
   connect(settings);
 };
-const pending = () => dirty || (data && radar.value !== data.radar.replace(/\r\n?/g,'\n'));
+const pending = () => dirty || !!$('#merge-form') || (data && radar.value !== data.radar.replace(/\r\n?/g,'\n'));
 window.onbeforeunload = event => {
   if (pending() || busy || modal.open) { event.preventDefault(); event.returnValue = ''; }
 };
@@ -149,6 +150,7 @@ $('#logout').onclick = () => {
   if (pending() && !confirm('Bỏ các thay đổi chưa lưu và đăng xuất?')) return;
   localStorage.removeItem(configKey);
   config = data = layout = hashes = null;
+  tab = undefined;
   dirty = false;
   login.reset();
   login.hidden = false;
@@ -179,9 +181,15 @@ function showTab(id) {
 }
 $('nav').onclick = event => {
   const button = event.target.closest('button');
-  if (button && (button.value === 'layout' || ensureSaved())) showTab(button.value);
+  if (!button || button.value === tab || (button.value !== 'layout' && !ensureSaved())) return;
+  if ($('#merge-form')) {
+    if (!confirm('Bỏ nội dung đang chỉnh sửa trong bản gộp?')) return;
+    $('#merge-editor').replaceChildren();
+  }
+  showTab(button.value);
 };
 function render() {
+  if (tab === 'drafts' && !data.drafts.drafts.length) tab = 'layout';
   $('nav').innerHTML = Object.entries(tabs).map(([key,label])=>
     `<button value="${key}">${label}${key==='drafts' ? ' · '+data.drafts.drafts.length : key==='skip' ? ' · '+data.log.items.length : ''}</button>`).join('');
   renderDrafts();
@@ -234,8 +242,8 @@ function entryFields(item,target) {
       ${field('Giấy phép','license',repo.license)}
     </div>
   </details>
-  <div id="sources">${item.sources.map(sourceRow).join('')}</div>
-  <button type="button" id="add-source">+ Thêm nguồn</button>`;
+  <div data-sources>${item.sources.map(sourceRow).join('')}</div>
+  <button type="button" data-add-source>+ Thêm nguồn</button>`;
 }
 const unique = values => [...new Set(values)];
 function readEntry(original,values) {
@@ -263,15 +271,23 @@ function openForm(title,body,action,submit,extra='') {
   modal.showModal();
   modal.scrollTop = 0;
 }
-form.addEventListener('invalid',event=>{ const details=event.target.closest('details'); if(details) details.open=true; },true);
-form.onclick = event => {
+function revealInvalidField(event) {
+  const details = event.target.closest('details');
+  if (details) details.open = true;
+}
+function handleEntryFields(event) {
   const button = event.target.closest('button');
-  if (button?.hasAttribute('data-close')) modal.close();
   if (button?.hasAttribute('data-remove')) button.closest('.source').remove();
-  if (button?.id==='add-source') {
-    $('#sources').insertAdjacentHTML('beforeend',sourceRow());
-    $('#sources').lastElementChild.querySelector('input').focus();
+  if (button?.hasAttribute('data-add-source')) {
+    const sources = event.currentTarget.querySelector('[data-sources]');
+    sources.insertAdjacentHTML('beforeend',sourceRow());
+    sources.lastElementChild.querySelector('input').focus();
   }
+}
+form.addEventListener('invalid',revealInvalidField,true);
+form.onclick = event => {
+  if (event.target.closest('[data-close]')) modal.close();
+  handleEntryFields(event);
 };
 modal.oncancel = event => { if (busy) event.preventDefault(); };
 
@@ -478,19 +494,78 @@ function dropTarget(event) {
 }
 layoutElement.ondragover = layoutElement.ondrop = dropTarget;
 
+const normalizeTopic = value => String(value ?? '').toLowerCase().normalize('NFD')
+  .replace(/\p{M}/gu,'').replace(/đ/g,'d').trim();
+const topicStopWords = new Set(('va cua cho voi cac mot trong khi the for with and tai dung cach quy trinh ' +
+  'de duoc nhung nay do la tu theo ban co se hay ve tren den bang vao nhu ' +
+  'that this from into your you are how use using can will tool cong cu').split(' '));
+function normalizeRepoURL(value) {
+  if (!value || !URL.canParse(value.trim())) return '';
+  const {protocol,hostname,pathname} = new URL(value.trim());
+  if (!['http:','https:'].includes(protocol) || !['github.com','www.github.com'].includes(hostname)) return '';
+  const [owner,repo] = pathname.toLowerCase().split('/').filter(Boolean);
+  return owner && repo ? `${owner}/${repo.replace(/\.git$/,'')}` : '';
+}
+const overlap = (a,b) => [...a].filter(value=>b.has(value));
+const jaccard = (a,b,shared) => shared ? shared / (a.size + b.size - shared) : 0;
+function findDuplicateSuggestions(chapters) {
+  const entries = chapters.flatMap(chapter => chapter.entries.map(entry => {
+    const tags = new Map((entry.tags || []).map(tag=>[normalizeTopic(tag),tag]).filter(([key])=>key));
+    const keywords = new Set(normalizeTopic(`${entry.title} ${entry.summary ?? ''}`).split(/[^a-z0-9]+/)
+      .filter(word=>word.length >= 3 && /[a-z]/.test(word) && !topicStopWords.has(word)));
+    return {entry,chapter,tags,keywords,repo:normalizeRepoURL(entry.repo_info?.url)};
+  }));
+  const suggestions = [];
+  for (const [index,first] of entries.entries()) {
+    for (let i = index + 1; i < entries.length; i++) {
+      const second = entries[i];
+      const sameRepo = first.repo && first.repo === second.repo;
+      const tags = overlap(first.tags.keys(),second.tags);
+      const keywords = overlap(first.keywords,second.keywords);
+      const score = (sameRepo ? 0.65 : 0) + 0.26 * jaccard(first.tags,second.tags,tags.length) +
+        0.07 * Math.min(tags.length,2) + 0.45 * jaccard(first.keywords,second.keywords,keywords.length);
+      if (score < 0.28 && !sameRepo && tags.length < 2) continue;
+      const reasons = [];
+      if (sameRepo) reasons.push('Cùng kho GitHub');
+      if (tags.length) reasons.push('Trùng tag: ' + tags.map(tag=>first.tags.get(tag)).join(', '));
+      if (keywords.length) reasons.push('Cùng từ khóa: ' + keywords.join(', '));
+      suggestions.push({first,second,score,reasons});
+    }
+  }
+  return suggestions.sort((a,b)=>b.score-a.score).slice(0,10);
+}
+
 function renderMerge() {
-  $('#merge').innerHTML = '<h2>Gộp bài trùng chủ đề</h2><p>Chọn ít nhất hai mục để tạo bản gộp và chỉnh sửa trước khi xuất bản.</p>' +
+  const suggestions = findDuplicateSuggestions(data.book.chapters);
+  const cards = suggestions.map(({first,second,score,reasons})=>`
+    <article class="panel suggestion-card">
+      <span class="badge dang_dung">Độ trùng ${Math.round(Math.min(1,score)*100)}%</span>
+      <div class="suggestion-pair">
+        ${[first,second].map(({entry,chapter})=>`<div><strong>${e(entry.title)}</strong>
+          <small>${e(chapter.title)}</small></div>`).join('')}
+      </div>
+      <ul>${reasons.map(reason=>`<li>${e(reason)}</li>`).join('')}</ul>
+      <button type="button" data-first="${e(first.entry.id)}" data-second="${e(second.entry.id)}">Chọn cặp này để gộp</button>
+    </article>`).join('');
+  $('#merge').innerHTML = `<section class="suggestions" aria-labelledby="suggestions-title">
+    <h2 id="suggestions-title">Gợi ý bài trùng chủ đề</h2>
+    ${cards || '<p class="panel">Chưa phát hiện cặp bài nào có dấu hiệu trùng chủ đề. Bạn vẫn có thể tự chọn thủ công bên dưới.</p>'}
+    </section><h2>Chọn bài để gộp</h2><p>Chọn ít nhất hai mục để tạo bản gộp và chỉnh sửa trước khi xuất bản.</p>` +
     data.book.chapters.map(c=>`<div class="panel chapter">
       <h3>${e(c.title)}</h3>${c.entries.map(item=>
         `<label class="choice"><input type="checkbox" value="${e(item.id)}">${e(item.title)}</label>`).join('')}
     </div>`).join('') +
-    '<div class="save"><span>Đã chọn 0 mục</span><button class="primary" disabled>Tạo bản gộp</button></div>';
+    '<div class="save" id="merge-selection"><span>Đã chọn 0 mục</span><button class="primary" data-create-merge disabled>Tạo bản gộp</button></div>' +
+    '<div id="merge-editor"></div>';
 }
-const selectedIds = () => [...document.querySelectorAll('#merge input:checked')].map(el=>el.value);
-$('#merge').onchange = () => {
+const selectedIds = () => [...document.querySelectorAll('#merge .choice input:checked')].map(el=>el.value);
+function updateMergeSelection() {
   const count = selectedIds().length;
-  $('#merge .save span').textContent = `Đã chọn ${count} mục`;
-  $('#merge button').disabled = count < 2;
+  $('#merge-selection span').textContent = `Đã chọn ${count} mục`;
+  $('[data-create-merge]').disabled = count < 2;
+}
+$('#merge').onchange = event => {
+  if (event.target.matches('.choice input')) updateMergeSelection();
 };
 function combine(items) {
   const best = items.reduce((a,b)=>a.radar_fit.score>=b.radar_fit.score ? a : b);
@@ -509,19 +584,48 @@ function combine(items) {
     sources:[...sources.values()],repo_info:items.find(x=>x.repo_info)?.repo_info || null};
 }
 $('#merge').onclick = event => {
-  if (!event.target.closest('button') || !ensureSaved()) return;
+  const button = event.target.closest('button');
+  if (!button?.matches('[data-first],[data-create-merge]') || !ensureSaved()) return;
+  if ($('#merge-form') && !confirm('Bỏ nội dung đang chỉnh sửa và tạo bản gộp mới?')) return;
+  if (button.hasAttribute('data-first')) {
+    for (const input of document.querySelectorAll('#merge .choice input')) {
+      input.checked = input.value === button.dataset.first || input.value === button.dataset.second;
+    }
+    updateMergeSelection();
+  }
   const ids = selectedIds();
   if (ids.length < 2) return;
   const items = ids.map(id=>entryById(data.book,id));
   const source = data.book.chapters.find(c=>c.entries.includes(items[0]));
   const merged = combine(items);
-  openForm('Gộp bài trùng chủ đề',`<p class="note">Bản gộp sẽ thay thế ${ids.length} mục đã chọn.</p>`+
-    entryFields(merged,source.id),'Gộp &amp; Xuất bản lên GitHub',values=>{
-      const book = structuredClone(data.book);
-      for (const c of book.chapters) c.entries = c.entries.filter(x=>!ids.includes(x.id));
-      chapter(book,values.get('chapter')).entries.push(readEntry(merged,values));
-      run('Đang gộp bài…',()=>commit({book},'Gộp bài trùng chủ đề'));
-    });
+  const editor = $('#merge-editor');
+  editor.innerHTML = `<form id="merge-form" class="panel" aria-labelledby="merge-form-title">
+    <h2 id="merge-form-title" tabindex="-1">Bản gộp</h2>
+    <p>Bản gộp sẽ thay thế các mục sau.</p>
+    <ul>${items.map(item=>`<li>${e(item.title)}</li>`).join('')}</ul>
+    ${entryFields(merged,source.id)}
+    <div class="row merge-actions"><button type="button" data-cancel-merge>Hủy bản gộp</button>
+      <button class="primary">Gộp &amp; Xuất bản lên GitHub</button></div></form>`;
+  const mergeForm = $('#merge-form');
+  mergeForm.addEventListener('invalid',revealInvalidField,true);
+  mergeForm.onclick = event => {
+    handleEntryFields(event);
+    if (event.target.closest('[data-cancel-merge]')) {
+      editor.replaceChildren();
+      button.focus();
+    }
+  };
+  mergeForm.onsubmit = event => {
+    event.preventDefault();
+    if (busy || !ensureSaved()) return;
+    const values = new FormData(mergeForm);
+    const book = structuredClone(data.book);
+    for (const c of book.chapters) c.entries = c.entries.filter(x=>!ids.includes(x.id));
+    chapter(book,values.get('chapter')).entries.push(readEntry(merged,values));
+    run('Đang gộp bài…',()=>commit({book},'Gộp bài trùng chủ đề'));
+  };
+  $('#merge-form-title').focus({preventScroll:true});
+  mergeForm.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 };
 function preview() {
   if ($('#preview').hidden) return;

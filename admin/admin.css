@@ -34,6 +34,14 @@ article, .chapter {display:grid;gap:14px}
 .save .primary {margin-left:auto}
 .choice {display:flex;align-items:center;gap:14px;cursor:pointer;font-size:15px;font-weight:500}
 .choice input {width:20px;height:20px;flex:none;accent-color:var(--button)}
+.suggestions {margin-bottom:30px}
+.suggestion-card {justify-items:start;overflow-wrap:anywhere}
+.suggestion-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;width:100%}
+.suggestion-pair div {display:grid;gap:5px;align-content:start;background:var(--shade);padding:12px;border-radius:9px}
+.suggestion-pair small {color:var(--muted)}
+.suggestion-card ul {margin:0;padding-inline-start:1.2em}
+#merge-form {margin-top:16px;scroll-margin-top:calc(var(--bar) + 16px)}
+.merge-actions {margin-top:18px;justify-content:flex-end}
 #editor {display:grid;gap:12px}
 #editor textarea {font:14px/1.8 var(--mono);min-height:56vh}
 #preview {max-height:65vh;overflow:auto}

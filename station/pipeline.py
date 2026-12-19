@@ -24,7 +24,8 @@ STATION = Path(__file__).resolve().parent
 ROOT = STATION.parent
 GEMINI = "https://generativelanguage.googleapis.com"
 SCREENSHOT_NOTE = "Facebook chặn tải tự động, cần ảnh chụp màn hình bài viết + comment"
-DATA_FILES = ("data/drafts.json", "data/skip_log.json")
+DATA_FILES = ("data/chapters.json", "data/drafts.json", "data/skip_log.json")
+READER_URL = "https://ngcminh0702-source.github.io/so-tay-ai-thuc-chien/"
 CHAPTERS = {f"ch-{n}" for n in range(1, 7)}
 STATUSES = {"can_ap_dung", "dang_dung", "tham_khao"}
 REPO_NAME = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+")
@@ -366,7 +367,7 @@ ENTRY_SCHEMA = object_schema(
 )
 TIER2_SCHEMA = object_schema(
     decision={"type": "string", "enum": ["draft", "skip"]},
-    suggested_chapter_id={"type": "string", "enum": sorted(CHAPTERS)},
+    suggested_chapter_id=STRING,
     skip_reason=STRING, ai_notes=STRING, entry=ENTRY_SCHEMA,
 )
 
@@ -537,7 +538,8 @@ def tier2(config, gemini, extracted, facts, radar, contracts, bundle, folder):
                "source": {key: bundle[key] for key in ("text_content", "urls")}}
     prompt = (
         f"{MODEL_RULES}\nKiểm chứng các tuyên bố theo nguồn đáng tin cậy. Nếu thiếu bằng chứng, "
-        "ghi rõ trong trust_check. Chấm radar_fit theo radar, chọn chương và quyết định draft hoặc skip. "
+        "ghi rõ trong trust_check. Chấm radar_fit theo radar, chọn chương từ ch-1 đến ch-6 "
+        "và quyết định draft hoặc skip. "
         "Luôn trả về entry hoàn chỉnh để có thể phục hồi từ Skip Log. Với skip, điền skip_reason. "
         "Dùng repo_info=null nếu không xác minh được repo chính. Nếu repo đã xác minh, chọn đúng URL "
         "từ github_api; chỉ dùng số sao, giấy phép và pushed_at từ dữ liệu đó. Nêu rõ giới hạn "
@@ -558,11 +560,23 @@ def queue_key(bundle):
     return "queue-" + hashlib.sha256(bundle["ids"][0].encode("utf-8")).hexdigest()
 
 
-def existing_status(drafts, skips, bundle):
-    keys = {queue_key(bundle), bundle["ids"][0]}
+def published_entries(book):
+    return (entry for chapter in book["chapters"] for entry in chapter["entries"])
+
+
+def source_urls(entry):
+    return {source["url"].strip() for source in entry.get("sources", []) if source.get("url")}
+
+
+def existing_status(drafts, skips, book, bundle):
+    key = queue_key(bundle)
+    if any(entry["id"] == "entry-" + key or entry.get("queue_item_hash") == key
+           for entry in published_entries(book)):
+        return "done"
+    keys = {key, bundle["ids"][0]}
     if any(draft.get("queue_item_id") in keys for draft in drafts["drafts"]):
         return "done"
-    if any(item["id"] == "skip-" + queue_key(bundle) or item.get("queue_item_id") in keys
+    if any(item["id"] == "skip-" + key or item.get("queue_item_id") in keys
            for item in skips["items"]):
         return "skipped"
     return None
@@ -603,16 +617,20 @@ def verified_repo_info(proposed, facts):
     return None
 
 
-def apply_decision(data_dir, bundle, decision, *, stage="tier2", facts=(), dry_run=False):
+def apply_decision(data_dir, bundle, decision, *, auto_publish=True, stage="tier2", facts=(), dry_run=False):
     """Return the Worker status and whether the decision is new."""
     drafts_path = data_dir / "drafts.json"
     skips_path = data_dir / "skip_log.json"
-    drafts, skips = read_json(drafts_path), read_json(skips_path)
-    existing = existing_status(drafts, skips, bundle)
+    book_path = data_dir / "chapters.json"
+    drafts, skips, book = read_json(drafts_path), read_json(skips_path), read_json(book_path)
+    existing = existing_status(drafts, skips, book, bundle)
     if existing:
         return existing, False
 
     validate(decision, TIER2_SCHEMA)
+    chapter_id = decision["suggested_chapter_id"]
+    if chapter_id not in CHAPTERS:
+        chapter_id = "ch-6"
     timestamp = now()
     key = queue_key(bundle)
     entry = {**decision["entry"], "id": "entry-" + key,
@@ -623,8 +641,22 @@ def apply_decision(data_dir, bundle, decision, *, stage="tier2", facts=(), dry_r
         entry["trust_check"] = {**entry["trust_check"],
                                 "notes": entry["trust_check"]["notes"] + " Ngày hoạt động kho lấy từ GitHub pushed_at."}
     if decision["decision"] == "draft":
+        if auto_publish:
+            title = " ".join(entry["title"].casefold().split())
+            sources = source_urls(entry)
+            if sources and any(" ".join(item["title"].casefold().split()) == title
+                               and source_urls(item) == sources for item in published_entries(book)):
+                return "done", False
+            chapters = {chapter["id"]: chapter for chapter in book["chapters"]}
+            target = chapters.get(chapter_id) or chapters["ch-6"]
+            target["entries"].append(entry)
+            book["meta"]["updated_at"] = timestamp
+            if not dry_run:
+                write_json(book_path, book)
+            return "done", True
+
         drafts["drafts"].append({
-            "id": "draft-" + key, "suggested_chapter_id": decision["suggested_chapter_id"],
+            "id": "draft-" + key, "suggested_chapter_id": chapter_id,
             "queue_item_id": key, "ai_notes": decision["ai_notes"],
             "created_at": timestamp, "entry": entry,
         })
@@ -638,7 +670,7 @@ def apply_decision(data_dir, bundle, decision, *, stage="tier2", facts=(), dry_r
     skips["items"].append({
         "id": "skip-" + key, "title": entry["title"], "source_url": next(iter(urls), ""),
         "reason": decision["skip_reason"], "stage": stage, "radar_score": entry["radar_fit"]["score"],
-        "suggested_chapter_id": decision["suggested_chapter_id"],
+        "suggested_chapter_id": chapter_id,
         "original_draft": entry, "skipped_at": timestamp,
     })
     skips["updated_at"] = timestamp
@@ -650,7 +682,8 @@ def apply_decision(data_dir, bundle, decision, *, stage="tier2", facts=(), dry_r
 def process_bundle(config, worker, gemini, bundle, radar, contracts, folder, dry_run):
     data_dir = ROOT / "data"
     existing = existing_status(read_json(data_dir / "drafts.json"),
-                               read_json(data_dir / "skip_log.json"), bundle)
+                               read_json(data_dir / "skip_log.json"),
+                               read_json(data_dir / "chapters.json"), bundle)
     if existing:
         return existing, False, None
     images, videos, metadata, blocked_url = download_media(worker, bundle, folder)
@@ -665,7 +698,8 @@ def process_bundle(config, worker, gemini, bundle, radar, contracts, folder, dry
         urls.extend(url.rstrip(".,);!?}'") for url in URL.findall(extracted["extracted_text"]))
         facts = verify_repos(extract_repos(urls, extracted["github_repos"]))
         decision = tier2(config, gemini, extracted, facts, radar, contracts, bundle, folder)
-        status, new = apply_decision(data_dir, bundle, decision, facts=facts, dry_run=dry_run)
+        status, new = apply_decision(data_dir, bundle, decision, facts=facts, dry_run=dry_run,
+                                     auto_publish=config.get("auto_publish", True))
     return status, new, None
 
 
@@ -715,9 +749,11 @@ def load_config(path, dry_run):
     if not isinstance(config, dict):
         raise StationError("Cấu hình phải là một đối tượng JSON")
     for key, default in {"engine": "auto", "gemini_api_key": "", "tier1_model": "gemini-2.5-flash",
-                         "tier2_model": "gemini-2.5-pro", "git_auto_push": True}.items():
+                         "tier2_model": "gemini-2.5-pro", "git_auto_push": True,
+                         "auto_publish": True, "reader_url": READER_URL}.items():
         config.setdefault(key, default)
-    strings = ["worker_url", "station_api_key", "gemini_api_key", "tier1_model", "tier2_model", "engine"]
+    strings = ["worker_url", "station_api_key", "gemini_api_key", "tier1_model", "tier2_model",
+               "engine", "reader_url"]
     if not dry_run:
         strings.extend(("telegram_bot_token", "admin_url"))
     for key in strings:
@@ -725,14 +761,17 @@ def load_config(path, dry_run):
         if not isinstance(value, str) or (key != "gemini_api_key" and not value.strip()):
             raise StationError(f"Cấu hình thiếu hoặc sai kiểu ở {key}")
         config[key] = value.strip()
-    if not isinstance(config["git_auto_push"], bool):
-        raise StationError("git_auto_push phải là true hoặc false")
+    for key in ("git_auto_push", "auto_publish"):
+        if not isinstance(config[key], bool):
+            raise StationError(f"{key} phải là true hoặc false")
     if config["engine"] not in {"auto", "gemini_api", "codex"}:
         raise StationError("engine phải là auto, gemini_api hoặc codex")
     if config["engine"] == "gemini_api" and not config["gemini_api_key"]:
         raise StationError("Chế độ gemini_api yêu cầu gemini_api_key")
     if not public_url(config["worker_url"]) or urlsplit(config["worker_url"]).scheme != "https":
         raise StationError("worker_url phải là URL HTTPS")
+    if not public_url(config["reader_url"]):
+        raise StationError("reader_url phải là URL HTTP hoặc HTTPS")
     if not dry_run:
         chat_id = config.get("telegram_chat_id")
         if not re.fullmatch(r"-?\d+", str(chat_id)):
@@ -751,6 +790,7 @@ def run(config, args, tmp_dir):
         logging.info("Hàng đợi trống. Không có mục cần xử lý.")
         return 0
     push = config["git_auto_push"] and not args.dry_run
+    auto_publish = config.get("auto_publish", True)
     if push and git("branch", "--show-current") != "main":
         raise StationError("Hãy chạy trạm trên nhánh main để xuất bản dữ liệu")
     gemini = (Gemini(config["gemini_api_key"])
@@ -796,6 +836,8 @@ def run(config, args, tmp_dir):
             logging.error("%s. Hàng đợi giữ nguyên để có thể chạy lại.", error)
             counts["error"] += len(acknowledgments)
             acknowledgments.clear()
+            if auto_publish:
+                counts["done"] = 0
     for bundle, status in acknowledgments:
         try:
             worker.ack(bundle, status)
@@ -803,12 +845,19 @@ def run(config, args, tmp_dir):
             logging.error("Chưa xác nhận gói với Worker: %s", error)
             counts["error"] += 1
 
-    report = (f"Nháp mới: {counts['done']}\nĐã lọc Skip Log: {counts['skipped']}\n"
+    done_label = "Đã xuất bản mới" if auto_publish else "Nháp mới"
+    report = (f"{done_label}: {counts['done']}\nĐã lọc Skip Log: {counts['skipped']}\n"
               f"Cần ảnh chụp: {counts['need_screenshot']}\nLỗi: {counts['error']}")
     logging.info("\n%s", report)
     if not args.dry_run:
         try:
-            send_telegram(config, f"Sổ Tay AI Thực Chiến\n{report}\nMở trang biên tập: {config['admin_url']}")
+            links = f"Mở trang biên tập: {config['admin_url']}"
+            if auto_publish:
+                if not push:
+                    report += "\nĐã lưu cục bộ (git_auto_push=false)."
+                links = (f"Đọc ngay: {config.get('reader_url', READER_URL)}\n"
+                         f"Quản lý/Xóa bài: {config['admin_url']}")
+            send_telegram(config, f"Sổ Tay AI Thực Chiến\n{report}\n{links}")
         except StationError as error:
             logging.error("Chưa gửi được tổng kết: %s", error)
             return 1

@@ -107,8 +107,12 @@ class DataTests(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.data = Path(work.name)
+        self.book_path = self.data / "chapters.json"
         self.drafts_path = self.data / "drafts.json"
         self.skips_path = self.data / "skip_log.json"
+        pipeline.write_json(self.book_path, {"meta": {"updated_at": ""},
+                            "chapters": [{"id": chapter_id, "entries": []}
+                                         for chapter_id in sorted(pipeline.CHAPTERS)]})
         pipeline.write_json(self.drafts_path, {"updated_at": "", "drafts": []})
         pipeline.write_json(self.skips_path, {"updated_at": "", "items": []})
 
@@ -133,8 +137,12 @@ class DataTests(unittest.TestCase):
         decision = self.decision("draft")
         facts = [{"verified": True, "requested": "owner/repo", "url": "https://github.com/owner/repo",
                   "stargazers_count": 42, "pushed_at": "2026-12-10T00:00:00Z", "license": "MIT"}]
-        self.assertEqual(pipeline.apply_decision(self.data, bundle, decision, facts=facts), ("done", True))
-        self.assertEqual(pipeline.apply_decision(self.data, bundle, decision), ("done", False))
+        original_book = self.book_path.read_bytes()
+        self.assertEqual(pipeline.apply_decision(self.data, bundle, decision, facts=facts,
+                                                 auto_publish=False), ("done", True))
+        self.assertEqual(pipeline.apply_decision(self.data, bundle, decision,
+                                                 auto_publish=False), ("done", False))
+        self.assertEqual(self.book_path.read_bytes(), original_book)
         result = pipeline.read_json(self.drafts_path)
         self.assertEqual(len(result["drafts"]), 1)
         draft = result["drafts"][0]
@@ -145,6 +153,40 @@ class DataTests(unittest.TestCase):
         self.assertEqual(draft["entry"]["repo_info"], {"url": "https://github.com/owner/repo", "stars": 42,
                                                        "last_commit": "2026-12-10", "license": "MIT"})
         pipeline.validate(draft["entry"], pipeline.ENTRY_SCHEMA)
+
+    def test_auto_publish_writes_book_and_deduplicates_by_id_or_title_and_sources(self):
+        bundle = pipeline.group_queue([row("queue-publish")])[0]
+        decision = self.decision("draft")
+        original_drafts = self.drafts_path.read_bytes()
+        original_book = self.book_path.read_bytes()
+        self.assertEqual(pipeline.apply_decision(self.data, bundle, decision, auto_publish=True,
+                                                 dry_run=True), ("done", True))
+        self.assertEqual(self.book_path.read_bytes(), original_book)
+        self.assertEqual(pipeline.apply_decision(self.data, bundle, decision, auto_publish=True), ("done", True))
+        book = pipeline.read_json(self.book_path)
+        target = next(chapter for chapter in book["chapters"] if chapter["id"] == "ch-5")
+        entry, = target["entries"]
+        self.assertEqual(entry["id"], "entry-" + pipeline.queue_key(bundle))
+        self.assertEqual(entry["title"], decision["entry"]["title"])
+        self.assertEqual(book["meta"]["updated_at"], entry["updated_at"])
+        pipeline.validate(entry, pipeline.ENTRY_SCHEMA)
+        self.assertEqual(self.drafts_path.read_bytes(), original_drafts)
+
+        published = self.book_path.read_bytes()
+        self.assertEqual(pipeline.apply_decision(self.data, bundle, decision), ("done", False))
+        other_bundle = pipeline.group_queue([row("another-queue-item")])[0]
+        decision["suggested_chapter_id"] = "ch-2"
+        decision["entry"]["sources"][0]["label"] = "Nhãn nguồn khác"
+        self.assertEqual(pipeline.apply_decision(self.data, other_bundle, decision), ("done", False))
+        self.assertEqual(self.book_path.read_bytes(), published)
+
+    def test_auto_publish_defaults_to_chapter_six_for_an_unknown_chapter(self):
+        bundle = pipeline.group_queue([row("queue-fallback")])[0]
+        decision = self.decision("draft")
+        decision["suggested_chapter_id"] = "ch-unknown"
+        self.assertEqual(pipeline.apply_decision(self.data, bundle, decision), ("done", True))
+        chapters = pipeline.read_json(self.book_path)["chapters"]
+        self.assertEqual([chapter["id"] for chapter in chapters if chapter["entries"]], ["ch-6"])
 
     def test_skip_keeps_restore_entry_and_dry_run_leaves_data_unchanged(self):
         bundle = pipeline.group_queue([row("queue-skip", urls=["https://example.com"])])[0]
