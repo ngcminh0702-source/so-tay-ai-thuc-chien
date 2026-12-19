@@ -1,60 +1,6 @@
 {
-  "updated_at": "2026-12-19T18:15:34+00:00",
+  "updated_at": "2026-12-19T18:26:25.575Z",
   "items": [
-    {
-      "id": "skip-queue-17654f4656114e567b29dbc2aff688a8ad0422a7a9537c182ccba9fcefca2de7",
-      "title": "Free LLM API: Kiểm tra hạn mức miễn phí và khả năng chuyển mô hình",
-      "source_url": "https://vt.tiktok.com/ZSGb1KBfM/",
-      "reason": "Chưa xác nhận được kho GitHub mà video đề cập, hạn mức miễn phí thực tế của một tài khoản hoặc khả năng chuyển mô hình đủ ổn định cho quy trình đang vận hành.",
-      "stage": "tier2",
-      "radar_score": 4,
-      "suggested_chapter_id": "ch-5",
-      "original_draft": {
-        "id": "entry-queue-17654f4656114e567b29dbc2aff688a8ad0422a7a9537c182ccba9fcefca2de7",
-        "title": "Free LLM API: Kiểm tra hạn mức miễn phí và khả năng chuyển mô hình",
-        "status": "tham_khao",
-        "tags": [
-          "API mô hình ngôn ngữ",
-          "hạn mức miễn phí",
-          "chuyển mô hình",
-          "GitHub"
-        ],
-        "summary": "Bài đăng quảng bá hơn 7 tỷ token miễn phí mỗi tháng, hơn 600 mô hình và khả năng tự động chuyển khi chạm hạn mức. Một dự án công khai trùng tên mô tả cơ chế chuyển dự phòng, nhưng mức sử dụng thực tế phụ thuộc vào hạn mức của từng nhà cung cấp và tài khoản.",
-        "problem": "Một tác vụ tự động có thể dừng khi API chạm hạn mức. Nếu chuyển sang mô hình dự phòng, tác vụ vẫn cần kiểm tra đầu ra đúng cấu trúc và đáp ứng tiêu chí chất lượng.",
-        "workflow_steps": [
-          "Đối chiếu liên kết dự án do tác giả bài đăng cung cấp với tài liệu chính thức của kho.",
-          "Chọn hai mô hình có thể truy cập bằng tài khoản hiện có. Ghi rõ tên mô hình, nhà cung cấp, hạn mức theo phút và theo ngày, cùng điều kiện tính phí.",
-          "Dùng dữ liệu giả lập để thử chuyển dự phòng khi nhận lỗi giới hạn. Ghi lại mô hình thực sự trả lời, độ trễ, chi phí và tỷ lệ đầu ra đúng cấu trúc JSON.",
-          "So sánh kết quả với quy trình hiện tại trên cùng bộ dữ liệu mẫu trước khi cân nhắc tích hợp."
-        ],
-        "radar_fit": {
-          "score": 4,
-          "reason": "Chuyển mô hình dự phòng có liên quan đến mục tiêu phối hợp đa AI và tiết kiệm chi phí, nhưng chưa có kết quả thử cho trạm biên tập hoặc bằng chứng về lợi ích so với Gemini và Codex đang dùng."
-        },
-        "trust_check": {
-          "verdict": "Kiểm chứng một phần",
-          "notes": "Chưa truy cập được video để xác nhận kho mà bài đăng giới thiệu. README của dự án trùng tên mô tả việc gộp hạn mức từ nhiều nhà cung cấp và tự động chuyển khi gặp lỗi giới hạn. README đếm các điểm cuối API riêng với các họ mô hình và giải thích rằng tương thích Claude Code không xác nhận Claude của Anthropic đã tạo câu trả lời. Tài liệu Google xác nhận hạn mức Gemini thay đổi theo mô hình và dự án. Chưa có bằng chứng độc lập rằng một tài khoản dùng được hơn 7 tỷ token mỗi tháng, truy cập miễn phí đủ các mô hình được nêu hoặc chạy liên tục khi chuyển dự phòng. Dữ liệu github_api trống. Nếu có pushed_at, ngày này chỉ phản ánh lần đẩy lên kho gần nhất, có thể đến từ nhánh phụ hoặc tự động hóa và không đủ để xác nhận ngày commit gần nhất trên nhánh mặc định hay tình trạng bảo trì."
-        },
-        "repo_info": null,
-        "sources": [
-          {
-            "label": "Bài đăng TikTok theo metadata đầu vào",
-            "url": "https://www.tiktok.com/@ngocanh_al60s/video/7693862990856129810?_r=1&_t=ZS-9CMKhiNgGpO"
-          },
-          {
-            "label": "README của dự án FreeLLMAPI trùng tên",
-            "url": "https://github.com/tashfeenahmed/freellmapi"
-          },
-          {
-            "label": "Tài liệu chính thức của Google về hạn mức Gemini API",
-            "url": "https://aistudio.google.com/docs/rate-limits"
-          }
-        ],
-        "created_at": "2026-12-19T21:08:37+07:00",
-        "updated_at": "2026-12-19T21:08:37+07:00"
-      },
-      "skipped_at": "2026-12-19T21:08:37+07:00"
-    },
     {
       "id": "skip-queue-c80e8875a655b7cbc80a10dd057935fe3cc502cae049b1cc42de643f48e1c994",
       "title": "Craft Anything: Plugin Claude Code tự đối chiếu bản dựng (Chưa xác minh được repo gốc và số liệu từ video TikTok.)",
