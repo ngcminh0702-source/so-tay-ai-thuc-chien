@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-19T18:50:00+07:00",
+  "updated_at": "2026-12-19T19:52:30+07:00",
   "drafts": [
     {
       "id": "draft-1",
@@ -90,6 +90,60 @@
         ],
         "created_at": "2026-12-19T18:05:00+07:00",
         "updated_at": "2026-12-19T18:05:00+07:00"
+      }
+    },
+    {
+      "id": "draft-queue-ab79c28ef02587bdb769b57af1fbfbf97264482d9b677fd55af6446875cf34a3",
+      "suggested_chapter_id": "ch-6",
+      "queue_item_id": "queue-ab79c28ef02587bdb769b57af1fbfbf97264482d9b677fd55af6446875cf34a3",
+      "ai_notes": "Chọn Chương 6 vì mục này tập trung vào cách kiểm tra dữ liệu trước khi sinh hồ sơ. Quy trình dưới đây là đề xuất biên tập để chạy thử trên một mẫu hồ sơ tự công bố.",
+      "created_at": "2026-12-19T19:52:30+07:00",
+      "entry": {
+        "id": "entry-queue-ab79c28ef02587bdb769b57af1fbfbf97264482d9b677fd55af6446875cf34a3",
+        "title": "Dùng Pandera kiểm tra dữ liệu trước khi sinh hồ sơ an toàn thực phẩm",
+        "status": "can_ap_dung",
+        "tags": [
+          "Pandera",
+          "pandas",
+          "Python",
+          "an toàn thực phẩm",
+          "tự công bố",
+          "8-Gate"
+        ],
+        "summary": "Dùng Pandera để phát hiện cột thiếu, sai kiểu dữ liệu và mã trùng trước khi sinh hồ sơ Word từ bảng Excel. Gom lỗi vào một báo cáo để người phụ trách sửa dữ liệu ngay tại bước kiểm tra đầu vào.",
+        "problem": "Khi sinh hồ sơ hàng loạt, dữ liệu đầu vào bị thiếu hoặc sai có thể lọt vào tài liệu Word và chỉ được phát hiện ở bước duyệt, làm tăng số hồ sơ phải sửa hoặc sinh lại.",
+        "workflow_steps": [
+          "Chọn một mẫu hồ sơ tự công bố, rồi lập danh sách các cột đầu vào, kiểu dữ liệu và quy tắc nghiệp vụ đã được người phụ trách duyệt cho mẫu đó.",
+          "Đọc bảng nguồn bằng pandas, giữ mã nội bộ ở dạng chuỗi để giữ số 0 ở đầu. Khai báo DataFrameSchema cho các cột bắt buộc, kiểu dữ liệu, giá trị rỗng và tính duy nhất của mã nếu mỗi dòng đại diện cho một hồ sơ.",
+          "Chạy schema.validate với lazy=True trước bước sinh Word. Khi có lỗi, xuất báo cáo gồm cột, dòng nguồn nếu xác định được và quy tắc bị vi phạm, rồi đánh dấu lô cần sửa tại cổng kiểm tra đầu vào trên Google Sheets 8-Gate.",
+          "Thử toàn tuyến bằng dữ liệu giả lập. Xác nhận lô hợp lệ sinh được tệp Word có dữ liệu đúng vị trí, còn các lô thiếu cột, sai kiểu hoặc trùng mã đều có báo cáo lỗi và dừng trước bước sinh tệp."
+        ],
+        "radar_fit": {
+          "score": 9,
+          "reason": "Áp dụng trực tiếp vào quy trình pandas và docxtpl cho hồ sơ tự công bố. Kết quả kiểm tra có thể đưa vào Google Sheets 8-Gate, còn các quy tắc đầu vào có thể tái sử dụng cho những mẫu hồ sơ khác."
+        },
+        "trust_check": {
+          "verdict": "Đã xác minh tính năng thư viện, chưa xác minh kết quả thử nghiệm hồ sơ",
+          "notes": "Tài liệu chính thức của Pandera xác nhận DataFrameSchema kiểm tra cột bắt buộc, kiểu dữ liệu, giá trị rỗng và tính duy nhất, đồng thời có thể gom nhiều lỗi với lazy=True. Bài đăng chỉ có một dòng giới thiệu và liên kết, chưa cung cấp dữ liệu mẫu, mã thử nghiệm hay kết quả chạy toàn tuyến. Phạm vi kiểm tra của Pandera phụ thuộc vào bộ quy tắc được khai báo. Kết luận về tuân thủ pháp lý cần được rà soát riêng. Trường last_commit lưu ngày UTC trích từ pushed_at của GitHub API. Mốc này chỉ cho biết thời điểm ghi nhận lần đẩy lên kho, có thể liên quan đến nhánh khác và chưa xác định được ngày commit mới nhất trên nhánh mặc định hay mức độ bảo trì. Ngày hoạt động kho lấy từ GitHub pushed_at."
+        },
+        "repo_info": {
+          "url": "https://github.com/unionai-oss/pandera",
+          "stars": 4569,
+          "last_commit": "2026-12-17",
+          "license": "MIT"
+        },
+        "sources": [
+          {
+            "label": "Kho GitHub chính thức của Pandera",
+            "url": "https://github.com/unionai-oss/pandera"
+          },
+          {
+            "label": "Tài liệu Pandera về quy tắc kiểm tra DataFrame và cách gom lỗi",
+            "url": "https://pandera.readthedocs.io/en/stable/dataframe_schemas.html"
+          }
+        ],
+        "created_at": "2026-12-19T19:52:30+07:00",
+        "updated_at": "2026-12-19T19:52:30+07:00"
       }
     }
   ]
