@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-19T18:22:37+00:00"
+    "updated_at": "2026-12-19T18:29:58+00:00"
   },
   "chapters": [
     {
@@ -180,6 +180,41 @@
           "sources": [],
           "created_at": "2026-12-19T18:22:37+00:00",
           "updated_at": "2026-12-19T18:22:37+00:00"
+        },
+        {
+          "id": "entry-queue-b90948fd18ccc2c56069dff6508c74a0b75ff12d07851af3a15f7153dffc8361",
+          "title": "Tham khảo kiến trúc quy trình ECC (Everything Claude Code) để tối ưu AI agent và tiết kiệm token",
+          "status": "tham_khao",
+          "tags": [
+            "claude-code",
+            "codex",
+            "ai-skills",
+            "workflow",
+            "token-optimization",
+            "gateguard",
+            "chua-kiem-chung"
+          ],
+          "summary": "Tổng hợp các ý tưởng tối ưu quy trình làm việc (harness) từ video phân tích dự án Everything Claude Code (ECC) do @don_gian_89 đăng tải, gồm vòng lặp 7 bước, kiểm tra bằng chứng trước khi sửa file, tích lũy AI Skill bằng Markdown và chiến lược tiết kiệm token. Toàn bộ số liệu và mã nguồn dự án chưa được kiểm chứng do thiếu URL và dữ liệu github_api.",
+          "problem": "Khi dùng AI agent để viết mã hoặc tự động hóa công việc thường gặp 4 vấn đề lớn: mất ngữ cảnh sau vài lượt trao đổi, đoán mò thay vì đọc file thực tế, sửa một chỗ làm hỏng nhiều chỗ khác và tiêu tốn token nhanh chóng vì cửa sổ ngữ cảnh phình to hoặc bật quá nhiều công cụ phụ trợ.",
+          "workflow_steps": [
+            "Bước 1 - Xác minh nguồn trước khi dùng: Không chạy lệnh cài đặt npx ecc-universal setup hay kích hoạt hooks tự động khi chưa tự tìm và xác minh đúng kho mã nguồn chính thức, giấy phép, người bảo trì và nội dung mã lệnh.",
+            "Bước 2 - Áp dụng vòng lặp 7 bước cho tác vụ code/tự động hóa: Lập kế hoạch (Plan) -> Viết kiểm thử/tiêu chí đạt trước (Test) -> Viết mã (Code) -> Rà soát bằng một phiên/agent tách biệt để tránh thiên kiến (Review) -> Kiểm chứng kết quả (Verify) -> Ghi lại bài học (Nhớ) -> Cải tiến quy trình (Cải thiện).",
+            "Bước 3 - Thiết lập cổng kiểm soát kiểu GateGuard trước khi sửa file: Yêu cầu AI nộp đủ 3 bằng chứng gồm danh sách file đang tham chiếu/import module liên quan, cấu trúc dữ liệu thực tế và yêu cầu nguyên văn của người dùng (tương đồng tư duy kiểm soát chất lượng 8-Gate).",
+            "Bước 4 - Tích lũy tri thức thành AI Skill dạng Markdown: Sau mỗi phiên làm việc, ghi lại các quy ước lặp lại có độ tin cậy cao dưới dạng file Markdown độc lập; định kỳ chỉ nạp số lượng nhỏ các quy ước thực sự liên quan và gộp các mẫu hiệu quả thành Skill tái sử dụng được.",
+            "Bước 5 - Tối ưu chi phí token và an toàn cấu hình: Chọn mô hình cân bằng chi phí làm mặc định, giao tác vụ phụ nhỏ cho mô hình nhẹ/rẻ hơn, nén ngữ cảnh sớm (khoảng 50%), giữ dưới 10 MCP server đang bật và định kỳ rà soát secret/quyền truy cập trong file cấu hình AI, MCP và hooks."
+          ],
+          "radar_fit": {
+            "score": 7,
+            "reason": "Các mẫu quy trình và chiến lược tiết kiệm token khớp tốt với mục tiêu đóng gói AI Skills, kiểm soát chất lượng kiểu Gate, tự động hóa Python/web tĩnh và tận dụng gói Codex/đa AI hiện có. Tuy nhiên chưa đạt mức ưu tiên 8-10 vì công cụ gốc thiên về Claude Code (không phải nền tảng chính trong Radar), đòi hỏi rà soát rủi ro bảo mật và thiếu liên kết kiểm chứng kho mã nguồn."
+          },
+          "trust_check": {
+            "verdict": "Chưa kiểm chứng",
+            "notes": "Nội dung trích từ video TikTok @don_gian_89 nhưng bị thiếu phần mô tả và không có URL nào trong dữ liệu đầu vào (urls và source.urls đều rỗng), đồng thời github_api rỗng nên repo_info buộc để null. Các tuyên bố chưa có bằng chứng kiểm chứng độc lập gồm: tác giả Affaan Mustafa và giải hackathon tháng 09/2025 ($15.000 API credit từ Anthropic và Forum Ventures), giấy phép MIT, mức tăng trưởng 40.000 -> 164.000 -> 304.500 sao và ~44.8K fork, các con số quy mô (70+ agent, 300+ skill, ~100 lệnh, rules cho 20+ ngôn ngữ, quét 14 mẫu secret), hiệu quả GateGuard (6,75 lên 9/10 nhưng tăng ~45% số lượt trên mẫu thử rất nhỏ do tác giả tự công bố), mức giảm ~60% chi phí khi dùng Sonnet thay Opus, bản README tiếng Việt, gói cài npx ecc-universal setup và bản ECC Pro trả phí. Ngoài ra, chưa có dữ liệu pushed_at để xem thời điểm cập nhật gần nhất; kể cả khi có dữ liệu github_api, cần lưu ý ngày push chỉ phản ánh thao tác đẩy mã lên kho (có thể chỉ là sửa tài liệu hoặc đổi nhỏ) chứ không chứng minh đầy đủ chất lượng bảo trì, tốc độ sửa lỗi hay mức độ an toàn của dự án. Điểm cộng là nguồn có nêu các giới hạn thực tế như repo lớn dễ tốn context window và chủ yếu do một người bảo trì."
+          },
+          "repo_info": null,
+          "sources": [],
+          "created_at": "2026-12-19T18:29:58+00:00",
+          "updated_at": "2026-12-19T18:29:58+00:00"
         }
       ]
     },
