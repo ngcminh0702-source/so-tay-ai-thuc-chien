@@ -51,7 +51,7 @@ async function readJson(request) {
 async function telegram(env, method, { query, body } = {}) {
   const url = new URL(`/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, TELEGRAM_API);
   if (query) url.search = new URLSearchParams(query);
-  const options = { redirect: "error" };
+  const options = { redirect: "manual" };
   if (body) {
     options.method = "POST";
     options.headers = { "Content-Type": "application/json" };
@@ -64,8 +64,24 @@ async function telegram(env, method, { query, body } = {}) {
   return result.result;
 }
 
-async function sendMessage(env, chatId, text) {
-  await telegram(env, "sendMessage", { body: { chat_id: chatId, text } });
+async function sendMessage(env, chatId, text, disablePreview = false) {
+  const body = { chat_id: chatId, text };
+  if (disablePreview) body.link_preview_options = { is_disabled: true };
+  await telegram(env, "sendMessage", { body });
+}
+
+async function notifyOwner(request, env) {
+  const { text } = await readJson(request) ?? {};
+  if (typeof text !== "string" || !text.trim()) {
+    return error(400, "invalid_notify");
+  }
+  try {
+    await sendMessage(env, String(env.ALLOWED_CHAT_ID), text.trim(), true);
+  } catch {
+    logError("telegram_notify_failed");
+    return error(502, "telegram_unavailable");
+  }
+  return Response.json({ ok: true });
 }
 
 async function statusMessage(db) {
@@ -183,7 +199,7 @@ async function downloadFile(env, fileId) {
     const path = segments.map(encodeURIComponent).join("/");
     const upstream = await fetch(
       `${TELEGRAM_API}/file/bot${env.TELEGRAM_BOT_TOKEN}/${path}`,
-      { redirect: "error" },
+      { redirect: "manual" },
     );
     if (!upstream.ok) throw new Error("Telegram download failed");
     return new Response(upstream.body, {
@@ -211,13 +227,15 @@ export default {
       }
       const pending = method === "GET" && pathname === "/api/queue/pending";
       const ack = method === "POST" && pathname === "/api/queue/ack";
+      const notify = method === "POST" && pathname === "/api/telegram/notify";
       const file = method === "GET" && /^\/api\/telegram\/file\/([^/]+)$/.exec(pathname);
-      if (!pending && !ack && !file) return error(404, "not_found");
+      if (!pending && !ack && !notify && !file) return error(404, "not_found");
 
       const token = /^Bearer ([^\s]+)$/i.exec(request.headers.get("Authorization") ?? "")?.[1];
       if (!await safeEqual(token, env.STATION_API_KEY)) return error(401, "unauthorized");
       if (pending) return await pendingQueue(env.DB);
       if (ack) return await ackQueue(request, env.DB);
+      if (notify) return await notifyOwner(request, env);
       let fileId;
       try {
         fileId = decodeURIComponent(file[1]);

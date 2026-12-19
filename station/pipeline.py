@@ -260,11 +260,13 @@ class Worker:
 
 
 def send_telegram(config, message):
-    endpoint = "https://api.telegram.org/bot" + config["telegram_bot_token"] + "/sendMessage"
-    result = request_json(endpoint, service="Telegram", body={
-        "chat_id": config["telegram_chat_id"], "text": message,
-        "link_preview_options": {"is_disabled": True},
-    })
+    endpoint = config["worker_url"].rstrip("/") + "/api/telegram/notify"
+    result = request_json(
+        endpoint,
+        service="Telegram",
+        headers={"Authorization": "Bearer " + config["station_api_key"]},
+        body={"text": message},
+    )
     if result.get("ok") is not True:
         raise StationError("Telegram: chưa gửi được tin nhắn")
 
