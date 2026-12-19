@@ -1,95 +1,6 @@
 {
-<<<<<<< Updated upstream
-  "updated_at": "2026-12-19T14:00:37.499Z",
-  "items": []
-=======
   "updated_at": "2026-12-19T21:08:37+07:00",
   "items": [
-    {
-      "id": "skip-1",
-      "title": "Một nút AI làm xong mọi hồ sơ trong 30 giây",
-      "source_url": "https://example.com/ai-tool-lam-moi-viec-30-giay",
-      "reason": "Tin mẫu câu view. Bài chỉ có video quảng cáo, thiếu tài liệu, ví dụ đầu vào và cách kiểm tra hồ sơ xuất ra.",
-      "stage": "tier1",
-      "radar_score": 2,
-      "suggested_chapter_id": "ch-6",
-      "original_draft": {
-        "id": "entry-skipped-ai-one-click",
-        "title": "Xem xét công cụ AI tạo hồ sơ một nút",
-        "status": "tham_khao",
-        "tags": [
-          "quảng cáo",
-          "hồ sơ"
-        ],
-        "summary": "Bài quảng cáo hứa tạo hồ sơ từ một nút bấm nhưng chỉ trình chiếu kết quả.",
-        "problem": "Chưa rõ công cụ cần dữ liệu gì và có hỗ trợ quy trình hồ sơ thực tế hay không.",
-        "workflow_steps": [
-          "Tìm tài liệu chính thức và ví dụ hoàn chỉnh có đầu vào, đầu ra.",
-          "Chỉ cân nhắc chạy với hồ sơ giả lập khi xác định được nhà cung cấp và cách kiểm tra kết quả."
-        ],
-        "radar_fit": {
-          "score": 2,
-          "reason": "Thiếu quy trình cụ thể và bằng chứng áp dụng cho hồ sơ ATTP."
-        },
-        "trust_check": {
-          "verdict": "Thiếu bằng chứng",
-          "notes": "URL example.com là địa chỉ minh họa của bản ghi mẫu."
-        },
-        "repo_info": null,
-        "sources": [
-          {
-            "label": "Địa chỉ minh họa cho bài quảng cáo",
-            "url": "https://example.com/ai-tool-lam-moi-viec-30-giay"
-          }
-        ],
-        "created_at": "2026-12-19T18:10:00+07:00",
-        "updated_at": "2026-12-19T18:10:00+07:00"
-      },
-      "skipped_at": "2026-12-19T18:12:00+07:00"
-    },
-    {
-      "id": "skip-2",
-      "title": "Tabletop.js đọc Google Sheets cho mini-tool",
-      "source_url": "https://github.com/jsoma/tabletop",
-      "reason": "Kho đã được lưu trữ từ tháng 2/2024. README cho biết hạ tầng Google mà thư viện dựa vào đã bị ngừng.",
-      "stage": "tier2",
-      "radar_score": 3,
-      "suggested_chapter_id": "ch-5",
-      "original_draft": {
-        "id": "entry-skipped-tabletop",
-        "title": "Thử Tabletop.js làm đầu đọc dữ liệu Sheets",
-        "status": "tham_khao",
-        "tags": [
-          "tabletop",
-          "google sheets",
-          "web tĩnh"
-        ],
-        "summary": "Đề xuất ban đầu là đọc dữ liệu Google Sheets vào mini-tool bằng thư viện Tabletop.js.",
-        "problem": "Mini-tool cần nguồn dữ liệu ổn định để theo dõi các dòng kiểm tra của Sheets 8-Gate.",
-        "workflow_steps": [
-          "Đối chiếu README và trạng thái bảo trì của kho.",
-          "Xác nhận dịch vụ nguồn còn hoạt động trước khi dùng mẫu tích hợp với một bảng giả lập."
-        ],
-        "radar_fit": {
-          "score": 3,
-          "reason": "Có liên quan đến Sheets 8-Gate nhưng phụ thuộc vào hạ tầng đã ngừng và kho đã lưu trữ."
-        },
-        "trust_check": {
-          "verdict": "Đã ngừng duy trì",
-          "notes": "GitHub xác nhận kho chỉ đọc. README hướng dẫn chuyển khỏi Tabletop.js. Chưa xác minh ngày commit cuối."
-        },
-        "repo_info": null,
-        "sources": [
-          {
-            "label": "Kho Tabletop.js và thông báo chuyển đổi",
-            "url": "https://github.com/jsoma/tabletop"
-          }
-        ],
-        "created_at": "2026-12-19T18:15:00+07:00",
-        "updated_at": "2026-12-19T18:15:00+07:00"
-      },
-      "skipped_at": "2026-12-19T18:30:00+07:00"
-    },
     {
       "id": "skip-queue-17654f4656114e567b29dbc2aff688a8ad0422a7a9537c182ccba9fcefca2de7",
       "title": "Free LLM API: Kiểm tra hạn mức miễn phí và khả năng chuyển mô hình",
@@ -145,5 +56,4 @@
       "skipped_at": "2026-12-19T21:08:37+07:00"
     }
   ]
->>>>>>> Stashed changes
 }
