@@ -27,6 +27,7 @@ const paths = {
   down:'M12 3v18m-7-7 7 7 7-7',
   close:'M5 5l14 14M19 5 5 19',
   log:'M3 6h18v4H3zm2 4v11h14V10m-9 4h4M5 3h14',
+  inbox:'M3 13l3-8h12l3 8v6H3zm0 0h5l2 3h4l2-3h5',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
   shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6',
   coins:'M14 9A6 6 0 1 1 2 9a6 6 0 1 1 12 0ZM10 18a6 6 0 1 0 7-9M8 7v4m8 3v3',

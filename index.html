@@ -19,6 +19,9 @@
         <button data-size="1" aria-label="Cỡ chữ chuẩn">A</button>
         <button data-size="2" aria-label="Chữ lớn">A+</button>
       </div>
+      <button class="plain" id="inbox-open" aria-label="Hộp thư" aria-haspopup="dialog" aria-controls="inbox-dialog" data-icon="inbox" disabled>
+        <span class="inbox-label">Hộp thư</span><span id="inbox-count" aria-hidden="true" hidden></span>
+      </button>
       <button class="plain" id="theme" title="Giao diện tối" aria-label="Giao diện tối"></button>
       <button class="plain" id="print" title="In / Xuất PDF" aria-label="In / Xuất PDF" data-icon="print"></button>
       <a class="button" href="./admin/" data-icon="edit" aria-label="Biên tập"><span>Biên tập</span></a>
@@ -31,6 +34,27 @@
         <div class="kicker" data-icon="list">Mục lục <button class="plain" id="close" aria-label="Đóng mục lục" data-icon="close"></button></div>
         <div id="links"></div>
       </nav>
+    </dialog>
+    <dialog id="inbox-dialog" aria-labelledby="inbox-title" aria-describedby="inbox-description">
+      <div class="inbox-content">
+        <header class="inbox-header">
+          <div>
+            <h2 id="inbox-title">Hộp thư bài mới (7 ngày)</h2>
+            <p id="inbox-description" class="muted">Tự động ẩn sau 7 ngày kể từ khi tải lên.</p>
+          </div>
+          <button class="plain" id="inbox-close" aria-label="Đóng hộp thư" data-icon="close" autofocus></button>
+        </header>
+        <div class="row inbox-actions">
+          <div class="row" id="inbox-filters" role="group" aria-label="Lọc hộp thư">
+            <button value="" aria-pressed="true">Tất cả</button>
+            <button value="published" aria-pressed="false">Đã xuất bản</button>
+            <button value="skipped" aria-pressed="false">Skip Log</button>
+          </div>
+          <button class="plain" id="inbox-read" hidden>Đánh dấu đã đọc</button>
+        </div>
+        <ul id="inbox-items"></ul>
+        <p id="inbox-empty" class="muted" role="status" hidden></p>
+      </div>
     </dialog>
     <main>
       <section id="hero" aria-label="Bìa sách">Đang tải sổ tay…</section>
@@ -47,7 +71,7 @@
         </div>
       </div>
       <div id="chapters"></div>
-      <section id="skip-log"></section>
+      <section id="skip-log" tabindex="-1"></section>
     </main>
   </div>
 </body>

@@ -1,9 +1,162 @@
 const e = escapeHTML;
 const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 const drawer = $('#drawer');
+const inboxDialog = $('#inbox-dialog');
 const nav = $('nav');
 const desktop = matchMedia('(min-width: 1000px)');
+const INBOX_DAYS = 7;
+const DAY_MS = 86400_000;
+const INBOX_SEEN_KEY = 'sotay_ai_inbox_seen';
+const entryAnchor = id => 'entry-' + String(id).replace(/^entry-/, '').replace(/[^a-z0-9_-]/gi, '-');
 let selected = '', chapters, skipCount;
+
+function collectRecentInbox(book, skipLog, now = Date.now()) {
+  const inbox = [];
+  function add(item, kind, date, chapterId, chapterLabel, targetAnchor) {
+    const timestamp = Date.parse(date);
+    const age = now - timestamp;
+    if (!(age >= 0 && age <= INBOX_DAYS * DAY_MS)) return;
+    inbox.push({
+      id: item.id, kind, title: item.title,
+      summary: kind === 'published' ? item.summary : item.reason,
+      chapterId, chapterLabel, timestamp,
+      daysLeft: Math.max(1, Math.ceil(INBOX_DAYS - age / DAY_MS)),
+      targetAnchor
+    });
+  }
+  for (const chapter of book.chapters) {
+    for (const entry of chapter.entries) {
+      add(entry, 'published', entry.created_at, chapter.id, `Chương ${chapter.number}`, entryAnchor(entry.id));
+    }
+  }
+  for (const item of skipLog.items) {
+    add(item, 'skipped', item.skipped_at, item.suggested_chapter_id ?? null, 'Skip Log', 'skip-log');
+  }
+  return inbox.sort((a, b) => b.timestamp - a.timestamp);
+}
+
+function loadInboxSeen() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(INBOX_SEEN_KEY));
+    if (Array.isArray(ids)) return new Set(ids);
+  } catch {}
+  return new Set();
+}
+
+function saveInboxSeen(seen) {
+  try { localStorage.setItem(INBOX_SEEN_KEY, JSON.stringify([...seen])); } catch {}
+}
+
+function pruneInboxSeen(inbox, seen) {
+  const currentIds = new Set(inbox.map(item => item.id));
+  for (const id of seen) {
+    if (!currentIds.has(id)) seen.delete(id);
+  }
+  saveInboxSeen(seen);
+}
+
+function relativeInboxTime(timestamp, now) {
+  const minutes = Math.floor((now - timestamp) / 60000);
+  if (minutes < 1) return 'Vừa xong';
+  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} giờ trước`;
+  return `${Math.floor(minutes / 1440)} ngày trước`;
+}
+
+function setupInbox(book, skipLog) {
+  const open = $('#inbox-open');
+  const close = $('#inbox-close');
+  const count = $('#inbox-count');
+  const filters = $('#inbox-filters');
+  const list = $('#inbox-items');
+  const empty = $('#inbox-empty');
+  const markRead = $('#inbox-read');
+  const seen = loadInboxSeen();
+  let inbox = [], kind = '', expiryTimer, highlightTimer, highlighted;
+
+  function render(now) {
+    const unread = inbox.filter(item => !seen.has(item.id)).length;
+    count.textContent = unread;
+    count.hidden = unread === 0;
+    open.setAttribute('aria-label', unread ? `Hộp thư, ${unread} bài chưa đọc` : 'Hộp thư');
+    if (!inboxDialog.open) return;
+    if (!unread && document.activeElement === markRead) close.focus();
+    markRead.hidden = unread === 0;
+    const focusedId = list.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+    const visible = inbox.filter(item => !kind || item.kind === kind);
+    list.innerHTML = visible.map(item => `
+      <li>
+        <button class="panel inbox-item" data-id="${e(item.id)}">
+          <span class="row inbox-meta">
+            ${seen.has(item.id) ? '' : '<span class="inbox-dot" role="img" aria-label="Chưa đọc"></span>'}
+            <span class="badge ${item.kind === 'published' ? 'dang_dung' : 'can_ap_dung'}">${e(item.chapterLabel)}</span>
+            <time datetime="${new Date(item.timestamp).toISOString()}">${relativeInboxTime(item.timestamp, now)}</time>
+            <span class="badge">Còn ${item.daysLeft} ngày</span>
+          </span>
+          <strong>${e(item.title)}</strong>
+          <span class="inbox-preview muted">${e(item.summary)}</span>
+        </button>
+      </li>`).join('');
+    empty.hidden = visible.length > 0;
+    empty.textContent = inbox.length ? 'Không có bài mới trong bộ lọc này.' : 'Chưa có bài mới nào trong 7 ngày gần đây.';
+    for (const button of filters.children) button.setAttribute('aria-pressed', button.value === kind);
+    if (focusedId != null) {
+      const replacement = [...list.querySelectorAll('button')].find(button => button.dataset.id === focusedId);
+      (replacement ?? filters.querySelector('[aria-pressed=true]')).focus({preventScroll:true});
+    }
+  }
+
+  function refresh() {
+    clearTimeout(expiryTimer);
+    const now = Date.now();
+    inbox = collectRecentInbox(book, skipLog, now);
+    pruneInboxSeen(inbox, seen);
+    const recentAnchors = new Set(inbox.filter(item => item.kind === 'published').map(item => item.targetAnchor));
+    for (const card of document.querySelectorAll('#chapters article')) {
+      card.querySelector('.new-badge').hidden = !recentAnchors.has(card.id);
+    }
+    render(now);
+    if (inbox.length) {
+      expiryTimer = setTimeout(refresh, inbox.at(-1).timestamp + INBOX_DAYS * DAY_MS - now + 1);
+    }
+  }
+
+  open.onclick = () => {
+    inboxDialog.showModal();
+    refresh();
+  };
+  close.onclick = () => inboxDialog.close();
+  inboxDialog.onclick = event => { if (event.target === inboxDialog) inboxDialog.close(); };
+  filters.onclick = event => {
+    const button = event.target.closest('button');
+    if (button) { kind = button.value; refresh(); }
+  };
+  markRead.onclick = () => {
+    for (const item of inbox) seen.add(item.id);
+    refresh();
+  };
+  list.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const item = inbox.find(item => String(item.id) === button.dataset.id);
+    seen.add(item.id);
+    inboxDialog.close();
+    refresh();
+
+    const target = document.getElementById(item.targetAnchor);
+    if (target.hidden) $('#reset').click();
+    clearTimeout(highlightTimer);
+    highlighted?.classList.remove('inbox-highlight');
+    highlighted = target;
+    target.classList.add('inbox-highlight');
+    highlightTimer = setTimeout(() => target.classList.remove('inbox-highlight'), 1800);
+    target.focus({preventScroll:true});
+    target.scrollIntoView();
+  };
+  refresh();
+  open.disabled = false;
+}
+
 function positionMenu() {
   drawer.close();
   (desktop.matches ? $('aside') : drawer).append(nav);
@@ -60,7 +213,7 @@ function cover(meta, entries) {
     $('#query').focus({preventScroll:true});
   };
   document.addEventListener('keydown', event => {
-    if (event.key === '/' && !drawer.open && !event.ctrlKey && !event.metaKey && event.target !== $('#query')) {
+    if (event.key === '/' && !drawer.open && !inboxDialog.open && !event.ctrlKey && !event.metaKey && event.target !== $('#query')) {
       event.preventDefault();
       $('#find').click();
     }
@@ -69,8 +222,9 @@ function cover(meta, entries) {
 
 function entryCard(item) {
   const {status, title, tags, summary, problem, workflow_steps, radar_fit:r, trust_check:t, repo_info:repo, sources} = item;
-  return `<article class="panel">
+  return `<article class="panel" id="${entryAnchor(item.id)}" tabindex="-1">
     <div class="row">
+      <span class="badge dang_dung new-badge" hidden>Mới</span>
       <span class="badge ${Object.hasOwn(statuses,status) ? status : ''}">${e(statuses[status])}</span>
       <span class="badge">${icon('radar')} Radar ${e(r.score)}/10</span>
       <span class="badge">${icon('shield')} ${e(t.verdict)}</span>
@@ -98,7 +252,8 @@ function appendix(items) {
     </article>`).join('') || '<p>Chưa có mục nào bị lọc.</p>');
 }
 
-function setup(book, items) {
+function setup(book, skipLog) {
+  const {items} = skipLog;
   skipCount = items.length;
   chapters = book.chapters;
   const entries = chapters.flatMap(c=>c.entries);
@@ -145,6 +300,7 @@ function setup(book, items) {
   };
   $('#reset').onclick = () => { selected = $('#query').value = ''; filter(); };
   filter();
+  setupInbox(book, skipLog);
   const links = [...nav.querySelectorAll('a')];
   function highlight() {
     const active = links.findLast(a => {
@@ -164,7 +320,7 @@ async function read(path) {
   return response.json();
 }
 Promise.all([read('./data/chapters.json'),read('./data/skip_log.json')])
-  .then(([book,log]) => setup(book,log.items))
+  .then(([book,log]) => setup(book,log))
   .catch(error => {
     console.error(error);
     $('#hero').innerHTML = 'Không tải được sổ tay. <a href="">Thử lại</a>';
