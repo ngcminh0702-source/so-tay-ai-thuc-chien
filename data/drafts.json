@@ -1,0 +1,96 @@
+{
+  "updated_at": "2026-12-19T18:50:00+07:00",
+  "drafts": [
+    {
+      "id": "draft-1",
+      "suggested_chapter_id": "ch-3",
+      "queue_item_id": "queue-sample-1",
+      "ai_notes": "Bản nháp mẫu. Cần thử trên một diff có lỗi dữ liệu và một diff hợp lệ trước khi duyệt.",
+      "created_at": "2026-12-19T17:55:00+07:00",
+      "entry": {
+        "id": "entry-draft-codex-jsonl-review",
+        "title": "Thu báo cáo Codex CLI dạng JSONL để rà mini-tool",
+        "status": "can_ap_dung",
+        "tags": [
+          "codex",
+          "cli",
+          "jsonl"
+        ],
+        "summary": "Lưu sự kiện từ phiên rà soát để đối chiếu với kết quả kiểm tra tự động.",
+        "problem": "Khi chạy nhiều lượt rà soát, phần kết quả cuối dễ bị lẫn vào nhật ký lệnh.",
+        "workflow_steps": [
+          "Chạy bộ kiểm tra của repo và giữ mã thoát.",
+          "Chạy codex exec --json trên diff mẫu trong sandbox chỉ đọc rồi lưu đầu ra JSONL cục bộ.",
+          "Đọc từng dòng JSON để trích báo cáo cuối. Ghi rõ lỗi nếu phiên bị ngắt hoặc thiếu kết quả."
+        ],
+        "radar_fit": {
+          "score": 8,
+          "reason": "Hỗ trợ rà dữ liệu và mini-tool lặp lại trong môi trường Windows."
+        },
+        "trust_check": {
+          "verdict": "Chờ chạy thử",
+          "notes": "Cờ --json có trong hướng dẫn Codex CLI. Cần đối chiếu sự kiện đầu ra với phiên bản cài đặt."
+        },
+        "repo_info": null,
+        "sources": [
+          {
+            "label": "Codex CLI ở chế độ không tương tác",
+            "url": "https://developers.openai.com/codex/noninteractive"
+          }
+        ],
+        "created_at": "2026-12-19T17:55:00+07:00",
+        "updated_at": "2026-12-19T17:55:00+07:00"
+      }
+    },
+    {
+      "id": "draft-2",
+      "suggested_chapter_id": "ch-5",
+      "queue_item_id": "queue-sample-2",
+      "ai_notes": "Bản nháp mẫu. Trước khi duyệt, thử tệp CSV tiếng Việt có BOM, mã hồ sơ có số 0 đầu và chú thích chứa dấu phẩy.",
+      "created_at": "2026-12-19T18:05:00+07:00",
+      "entry": {
+        "id": "entry-draft-papaparse",
+        "title": "Papa Parse đọc CSV từ Sheets 8-Gate ngay trên trình duyệt",
+        "status": "can_ap_dung",
+        "tags": [
+          "papaparse",
+          "csv",
+          "8-gate"
+        ],
+        "summary": "Đọc tệp CSV người dùng chọn để kiểm tra dữ liệu 8-Gate trong mini-tool tĩnh.",
+        "problem": "Tách CSV theo dấu phẩy làm hỏng trường có dấu ngoặc kép, dấu phẩy hoặc xuống dòng.",
+        "workflow_steps": [
+          "Ghim phiên bản Papa Parse và dùng một CSV giả lập có hàng tiêu đề.",
+          "Chạy Papa.parse với header bật. Giữ mã hồ sơ dưới dạng chuỗi và báo lỗi đọc theo hàng.",
+          "Đối chiếu số hàng, tiếng Việt và các mã có số 0 đầu với bản gốc."
+        ],
+        "radar_fit": {
+          "score": 9,
+          "reason": "Nối Sheets 8-Gate với mini-tool web tĩnh mà chỉ cần tệp CSV cục bộ."
+        },
+        "trust_check": {
+          "verdict": "Chờ chạy thử",
+          "notes": "README và lịch sử commit xác nhận khả năng phân tích CSV và giấy phép. Số sao được làm tròn theo GitHub."
+        },
+        "repo_info": {
+          "url": "https://github.com/mholt/PapaParse",
+          "stars": 13600,
+          "last_commit": "2026-03-16",
+          "license": "MIT"
+        },
+        "sources": [
+          {
+            "label": "Kho Papa Parse",
+            "url": "https://github.com/mholt/PapaParse"
+          },
+          {
+            "label": "Lịch sử commit",
+            "url": "https://github.com/mholt/PapaParse/commits"
+          }
+        ],
+        "created_at": "2026-12-19T18:05:00+07:00",
+        "updated_at": "2026-12-19T18:05:00+07:00"
+      }
+    }
+  ]
+}

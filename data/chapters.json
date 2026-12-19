@@ -1,0 +1,455 @@
+{
+  "meta": {
+    "title": "Sổ Tay AI Thực Chiến: Từ Tin Mạng Đến Quy Trình Làm Việc",
+    "subtitle": "Lọc rác mạng, kiểm chứng mã nguồn và biến mẹo AI thành quy trình chạy thật",
+    "summary": [
+      "Cuốn sổ tay này được tạo ra để giải quyết một vấn đề thực tế: mỗi ngày trên Facebook và TikTok có hàng chục bài chia sẻ mẹo dùng AI và công cụ GitHub, nhưng phần lớn là nội dung câu view, thiếu kiểm chứng hoặc không biết lắp vào việc gì.",
+      "Khi mở và áp dụng cuốn sách này, bạn sẽ nhận được:"
+    ],
+    "benefits": [
+      {
+        "title": "Tiết kiệm thời gian xử lý việc lặp lại",
+        "desc": "Có sẵn quy trình và công cụ đã kiểm chứng để tự động hóa các đầu việc thực tế (hồ sơ, rà soát tài liệu, tạo mini-tool cá nhân, sản xuất nội dung tự động)."
+      },
+      {
+        "title": "Không mất công thử sai với rác mạng",
+        "desc": "Mọi mẹo và kho GitHub đều đã qua lọc độ tin cậy, kiểm tra độ sống của mã nguồn và chấm điểm độ khớp với công việc hiện tại."
+      },
+      {
+        "title": "Giảm chi phí và tiết kiệm token",
+        "desc": "Biết rõ việc nào giao cho Antigravity, việc nào đẩy sang Gemini, Codex hay ChatGPT để tận dụng tối đa các gói đang có."
+      },
+      {
+        "title": "Tra cứu và nâng cấp nhanh",
+        "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
+      }
+    ],
+    "updated_at": "2026-12-19T18:50:00+07:00"
+  },
+  "chapters": [
+    {
+      "id": "ch-1",
+      "number": 1,
+      "slug": "antigravity",
+      "title": "Chương 1: Antigravity",
+      "description": "Quy trình tổng chỉ huy, quản lý ngữ cảnh, phân vai và tạo AI Skills.",
+      "entries": [
+        {
+          "id": "entry-antigravity-handoff",
+          "title": "Điều phối một bản cập nhật mini-tool bằng Antigravity",
+          "status": "can_ap_dung",
+          "tags": [
+            "antigravity",
+            "bàn giao",
+            "web tĩnh"
+          ],
+          "summary": "Dùng Antigravity để chốt phạm vi, chia vai và giữ ngữ cảnh cho từng bước sửa mini-tool.",
+          "problem": "Phiên làm việc dài dễ làm lẫn yêu cầu giao diện, quy tắc dữ liệu và kết quả kiểm thử.",
+          "workflow_steps": [
+            "Ghi mục tiêu, tệp liên quan, điều kiện nghiệm thu và ràng buộc trong bản giao việc.",
+            "Chia việc thành cập nhật dữ liệu, sửa giao diện và kiểm thử. Mỗi phần chỉ nhận ngữ cảnh cần thiết.",
+            "Tổng hợp diff, kết quả thử trên điện thoại và điểm còn vướng trước khi duyệt."
+          ],
+          "radar_fit": {
+            "score": 9,
+            "reason": "Áp dụng trực tiếp cho các mini-tool chạy trên GitHub Pages."
+          },
+          "trust_check": {
+            "verdict": "Đối chiếu tài liệu",
+            "notes": "Google Codelabs mô tả cách dùng AGENTS.md và Skills để tổ chức quy trình. Phiếu bàn giao là mẫu đề xuất."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "Google Codelabs về quy trình Antigravity",
+              "url": "https://codelabs.developers.google.com/autonomous-ai-developer-pipelines-antigravity"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        },
+        {
+          "id": "entry-antigravity-skill-8-gate",
+          "title": "Đóng gói bước rà hồ sơ 8-Gate thành Skill",
+          "status": "can_ap_dung",
+          "tags": [
+            "antigravity",
+            "skills",
+            "8-gate"
+          ],
+          "summary": "Chuẩn hóa việc liệt kê hồ sơ còn thiếu bằng một Skill có đầu vào và đầu ra cố định.",
+          "problem": "Mỗi lần rà hồ sơ lại phải giải thích tên cột và cách đánh dấu thiếu.",
+          "workflow_steps": [
+            "Lấy một bộ hồ sơ giả lập và ghi rõ các cột đầu vào trong SKILL.md.",
+            "Yêu cầu trả về mã hồ sơ, cổng kiểm tra, bằng chứng và câu hỏi cần xác minh.",
+            "Thử bộ đủ, bộ thiếu tài liệu và bộ sai định dạng trước khi đưa vào quy trình."
+          ],
+          "radar_fit": {
+            "score": 10,
+            "reason": "Khớp trực tiếp với Google Sheets 8-Gate và mục tiêu tái sử dụng AI Skills."
+          },
+          "trust_check": {
+            "verdict": "Đối chiếu tài liệu",
+            "notes": "Cấu trúc SKILL.md dựa trên hướng dẫn chính thức của Google."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "Google Codelabs về Antigravity Skills",
+              "url": "https://codelabs.developers.google.com/getting-started-with-antigravity-skills"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "ch-2",
+      "number": 2,
+      "slug": "claude",
+      "title": "Chương 2: Claude",
+      "description": "Rà soát tài liệu dài, đối chiếu pháp lý và cấu trúc hóa kiến thức.",
+      "entries": [
+        {
+          "id": "entry-claude-label-review",
+          "title": "Lập bảng đối chiếu nhãn thực phẩm có trích dẫn",
+          "status": "can_ap_dung",
+          "tags": [
+            "claude",
+            "nhãn thực phẩm",
+            "trích dẫn"
+          ],
+          "summary": "Dùng Claude để lập bảng đối chiếu giữa thông tin trên nhãn và các đoạn văn bản do người rà soát cung cấp.",
+          "problem": "Khi đọc nhiều tài liệu dài, rất khó tìm lại căn cứ của từng nhận xét.",
+          "workflow_steps": [
+            "Ẩn thông tin khách hàng và ghi phiên bản, nguồn của từng tài liệu đầu vào.",
+            "Yêu cầu một dòng cho mỗi điểm cần rà, gồm vị trí trên nhãn, đoạn căn cứ, số trang và câu hỏi còn mở.",
+            "Mở văn bản gốc để kiểm tra từng trích dẫn và xác nhận hiệu lực trước khi chuyên gia chốt nhận xét."
+          ],
+          "radar_fit": {
+            "score": 10,
+            "reason": "Phục vụ công việc rà nhãn và tư vấn ATTP trong radar."
+          },
+          "trust_check": {
+            "verdict": "Đối chiếu tài liệu",
+            "notes": "Tài liệu Claude mô tả trích dẫn trên tài liệu đầu vào. Mục này hướng dẫn lập bảng rà soát."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "Tài liệu Claude về trích dẫn",
+              "url": "https://platform.claude.com/docs/en/build-with-claude/citations"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "ch-3",
+      "number": 3,
+      "slug": "codex",
+      "title": "Chương 3: Codex",
+      "description": "Phân tầng model Luna/Sol/Astra và tự động hóa lập trình qua CLI.",
+      "entries": [
+        {
+          "id": "entry-codex-model-routing",
+          "title": "Chọn Luna, Sol hoặc Astra theo độ khó của việc",
+          "status": "tham_khao",
+          "tags": [
+            "codex",
+            "model",
+            "chi phí"
+          ],
+          "summary": "Chọn model theo độ khó và đo hiệu quả trên các tác vụ lặp lại của repo.",
+          "problem": "Một lần chuẩn hóa dữ liệu và một lần xử lý lỗi khó cần mức phân tích khác nhau.",
+          "workflow_steps": [
+            "Thử Luna với các tác vụ lặp lại có kết quả dễ đối chiếu.",
+            "Thử Sol với thay đổi thông thường có tiêu chí nghiệm thu và lệnh kiểm tra rõ.",
+            "Dùng Astra cho lỗi khó tái hiện hoặc thay đổi có nhiều phụ thuộc nếu model khả dụng.",
+            "So sánh số lần sửa lại, thời gian và mức dùng trước khi chốt cách phân công."
+          ],
+          "radar_fit": {
+            "score": 8,
+            "reason": "Khớp mục tiêu tận dụng hạn mức và giảm chi phí khi bảo trì web tĩnh."
+          },
+          "trust_check": {
+            "verdict": "Đối chiếu tài liệu",
+            "notes": "Danh mục OpenAI mô tả vai trò từng dòng model. Kiểm tra model khả dụng trong phiên Codex trước khi chọn."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "Danh mục model OpenAI",
+              "url": "https://developers.openai.com/api/docs/models"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        },
+        {
+          "id": "entry-codex-cli-json",
+          "title": "Dùng Codex CLI rà thay đổi dữ liệu sách",
+          "status": "can_ap_dung",
+          "tags": [
+            "codex",
+            "cli",
+            "json"
+          ],
+          "summary": "Chạy một phiên rà soát chỉ đọc để phát hiện điểm cần kiểm tra trong diff dữ liệu trước khi xuất bản.",
+          "problem": "JSON có thể hợp lệ cú pháp nhưng sai mã chương, trạng thái hoặc cấu trúc mục sách.",
+          "workflow_steps": [
+            "Chạy Node.js để xác thực hợp đồng JSON và báo lỗi có tên tệp.",
+            "Dùng codex exec với sandbox chỉ đọc để rà diff, đặc biệt là mã mục trùng và nguồn thiếu.",
+            "Đối chiếu nhận xét với diff và chạy lại bộ kiểm tra sau khi chỉnh."
+          ],
+          "radar_fit": {
+            "score": 9,
+            "reason": "Giảm lỗi lặp lại khi cập nhật dữ liệu cho Web Đọc Sách và Web Biên Tập."
+          },
+          "trust_check": {
+            "verdict": "Đối chiếu tài liệu",
+            "notes": "Tài liệu Codex mô tả chế độ chạy không tương tác. Node.js chịu trách nhiệm xác thực dữ liệu."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "Codex CLI ở chế độ không tương tác",
+              "url": "https://developers.openai.com/codex/noninteractive"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "ch-4",
+      "number": 4,
+      "slug": "phoi-hop-da-ai",
+      "title": "Chương 4: Phối hợp Đa AI",
+      "description": "Điều phối Antigravity, Codex, Gemini và ChatGPT tối ưu chi phí và token.",
+      "entries": [
+        {
+          "id": "entry-multi-ai-news-to-workflow",
+          "title": "Từ tin ATTP đến bản nháp có nguồn qua bốn công cụ",
+          "status": "can_ap_dung",
+          "tags": [
+            "antigravity",
+            "codex",
+            "gemini",
+            "chatgpt",
+            "ATTP"
+          ],
+          "summary": "Chuyển một tin đầu vào thành bản tóm tắt có nguồn và nội dung mạng xã hội chờ duyệt.",
+          "problem": "Gửi cùng tài liệu dài sang mọi công cụ làm tăng mức sử dụng và khiến nguồn gốc nhận định khó theo dõi.",
+          "workflow_steps": [
+            "Dùng Antigravity chốt đầu ra và tạo phiếu bàn giao gồm liên kết gốc, câu hỏi và tiêu chí duyệt.",
+            "Dùng Gemini tìm nguồn đối chiếu và lưu liên kết cùng đoạn liên quan.",
+            "Dùng Codex kiểm tra dữ liệu đầu ra và tái sử dụng script để phát hiện mục trùng.",
+            "Đưa bản tóm tắt đã xác minh sang ChatGPT để soạn bản đăng rồi duyệt thủ công."
+          ],
+          "radar_fit": {
+            "score": 9,
+            "reason": "Phù hợp với Ban_tin_ATTP, nội dung mạng xã hội và mục tiêu tận dụng các gói đang có."
+          },
+          "trust_check": {
+            "verdict": "Đối chiếu tài liệu",
+            "notes": "Tài liệu Gemini mô tả khả năng dùng Google Search để bổ sung nguồn. Việc phân vai là quy trình đề xuất."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "Gemini API và Google Search",
+              "url": "https://ai.google.dev/gemini-api/docs/google-search"
+            },
+            {
+              "label": "Google Antigravity",
+              "url": "https://antigravity.google/docs/features/"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "ch-5",
+      "number": 5,
+      "slug": "kho-github-cong-cu",
+      "title": "Chương 5: Kho GitHub & Công cụ Tuyển chọn",
+      "description": "Các kho mã nguồn mở đã kiểm chứng độ sống và độ khớp công việc.",
+      "entries": [
+        {
+          "id": "entry-repo-yt-dlp",
+          "title": "yt-dlp lấy siêu dữ liệu video cho Trạm Windows",
+          "status": "dang_dung",
+          "tags": [
+            "yt-dlp",
+            "telegram",
+            "video"
+          ],
+          "summary": "Dùng yt-dlp để lấy tiêu đề, thời lượng và siêu dữ liệu từ URL video được phép xử lý.",
+          "problem": "Link video trong hàng đợi có định dạng khác nhau và cần thông tin đầu vào nhất quán.",
+          "workflow_steps": [
+            "Ghim phiên bản yt-dlp và thử lấy JSON siêu dữ liệu bằng chế độ bỏ qua tải video.",
+            "Lưu trường thực sự cần vào hàng đợi và ghi lỗi kèm URL khi nguồn không đọc được.",
+            "Chỉ tải video khi có quyền và cần phân tích nội dung. Thử lại nguồn mẫu sau mỗi lần nâng phiên bản."
+          ],
+          "radar_fit": {
+            "score": 9,
+            "reason": "Là công cụ đã được chọn trong thiết kế pipeline của Trạm Windows."
+          },
+          "trust_check": {
+            "verdict": "Đã kiểm chứng",
+            "notes": "README, GitHub API và lịch sử nhánh mặc định xác nhận tính năng, giấy phép và hoạt động của kho."
+          },
+          "repo_info": {
+            "url": "https://github.com/yt-dlp/yt-dlp",
+            "stars": 216584,
+            "last_commit": "2026-12-18",
+            "license": "Unlicense"
+          },
+          "sources": [
+            {
+              "label": "Kho yt-dlp",
+              "url": "https://github.com/yt-dlp/yt-dlp"
+            },
+            {
+              "label": "Lịch sử commit",
+              "url": "https://github.com/yt-dlp/yt-dlp/commits"
+            },
+            {
+              "label": "Metadata GitHub",
+              "url": "https://api.github.com/repos/yt-dlp/yt-dlp"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        },
+        {
+          "id": "entry-repo-docxtpl",
+          "title": "docxtpl sinh hồ sơ Word từ dữ liệu đã duyệt",
+          "status": "can_ap_dung",
+          "tags": [
+            "docxtpl",
+            "hồ sơ Word",
+            "ATTP"
+          ],
+          "summary": "Dùng một mẫu DOCX và dữ liệu đã duyệt để tạo nhiều hồ sơ Word có bố cục thống nhất.",
+          "problem": "Sao chép tay giữa bảng dữ liệu và Word dễ để sót thông tin sản phẩm cũ.",
+          "workflow_steps": [
+            "Đặt biến Jinja trong mẫu Word và lập danh sách trường bắt buộc.",
+            "Kiểm tra trường thiếu rồi render một hồ sơ thử với dữ liệu giả lập.",
+            "Đối chiếu tiếng Việt, bảng và bố cục trong Word trước khi chạy cả lô."
+          ],
+          "radar_fit": {
+            "score": 10,
+            "reason": "Bám sát mục tiêu dùng docxtpl và dữ liệu bảng để sinh hồ sơ ATTP."
+          },
+          "trust_check": {
+            "verdict": "Đã kiểm chứng",
+            "notes": "Đã đối chiếu README, giấy phép và lịch sử commit công khai. Số sao được làm tròn theo GitHub."
+          },
+          "repo_info": {
+            "url": "https://github.com/elapouya/python-docx-template",
+            "stars": 2700,
+            "last_commit": "2026-07-07",
+            "license": "LGPL-2.1"
+          },
+          "sources": [
+            {
+              "label": "Kho python-docx-template",
+              "url": "https://github.com/elapouya/python-docx-template"
+            },
+            {
+              "label": "Lịch sử commit",
+              "url": "https://github.com/elapouya/python-docx-template/commits/master"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "ch-6",
+      "number": 6,
+      "slug": "ung-dung-thuc-chien",
+      "title": "Chương 6: Ứng dụng Thực chiến",
+      "description": "Quy trình hoàn chỉnh cho ATTP, mini-tool web tĩnh, TikTok và mục tiêu học tập.",
+      "entries": [
+        {
+          "id": "entry-attp-static-intake",
+          "title": "Làm mini-tool kiểm đầu vào hồ sơ tự công bố",
+          "status": "can_ap_dung",
+          "tags": [
+            "ATTP",
+            "web tĩnh",
+            "8-gate"
+          ],
+          "summary": "Làm trang kiểm tra dữ liệu đầu vào theo checklist nội bộ, rồi chuyển danh sách thiếu sang Sheets 8-Gate.",
+          "problem": "Hồ sơ thiếu trường hoặc thiếu tệp thường chỉ được phát hiện khi bắt đầu soạn Word.",
+          "workflow_steps": [
+            "Chốt danh sách trường bắt buộc với người phụ trách hồ sơ và ghi phiên bản checklist.",
+            "Dùng HTML và JavaScript để kiểm tra dữ liệu trong trình duyệt. Chỉ dùng dữ liệu giả lập khi thử trên GitHub Pages.",
+            "Xuất bảng lỗi theo mã hồ sơ và cổng kiểm tra để người phụ trách xác nhận."
+          ],
+          "radar_fit": {
+            "score": 10,
+            "reason": "Kết hợp công việc hồ sơ tự công bố, Sheets 8-Gate và mini-tool GitHub Pages."
+          },
+          "trust_check": {
+            "verdict": "Đối chiếu tài liệu",
+            "notes": "GitHub mô tả cách phục vụ HTML, CSS và JavaScript qua Pages. Checklist do người phụ trách hồ sơ duyệt."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "Tổng quan GitHub Pages",
+              "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        },
+        {
+          "id": "entry-tiktok-ielts-review",
+          "title": "Duyệt clip bóng đá và luyện nói IELTS từ cùng tư liệu",
+          "status": "tham_khao",
+          "tags": [
+            "tiktok",
+            "bóng đá",
+            "ielts"
+          ],
+          "summary": "Tạo bản nháp clip ngắn và tận dụng đoạn mô tả pha bóng để tập nói tiếng Anh.",
+          "problem": "Cắt clip, sửa phụ đề và luyện nói dễ bị tách thành các việc rời nhau.",
+          "workflow_steps": [
+            "Chọn clip có quyền sử dụng, đánh dấu điểm bắt đầu và kết thúc rồi xuất bản xem trước dọc.",
+            "Soát hình, phụ đề và quyền sử dụng trước khi tự duyệt đăng.",
+            "Dùng phần mô tả làm đề nói tiếng Anh, thu âm lại và tự đối chiếu độ mạch lạc, từ vựng, ngữ pháp và phát âm."
+          ],
+          "radar_fit": {
+            "score": 7,
+            "reason": "Hỗ trợ quy trình TikTok có duyệt tay và mục tiêu IELTS 6.5."
+          },
+          "trust_check": {
+            "verdict": "Đối chiếu tài liệu",
+            "notes": "IELTS công bố tiêu chí Speaking. Quy trình kết hợp clip và luyện nói là gợi ý để thử."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "Tiêu chí chấm IELTS",
+              "url": "https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail"
+            }
+          ],
+          "created_at": "2026-12-19T18:50:00+07:00",
+          "updated_at": "2026-12-19T18:50:00+07:00"
+        }
+      ]
+    }
+  ]
+}
