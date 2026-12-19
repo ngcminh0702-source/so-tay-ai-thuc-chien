@@ -279,16 +279,36 @@ def image_mime(data, headers):
             return mime
     if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
         return "image/webp"
-    mime = headers.get_content_type()
+    mime = (headers.get_content_type() if hasattr(headers, "get_content_type")
+            else str(headers.get("Content-Type", "")).split(";", 1)[0].strip())
     if mime.startswith("image/") and data:
         return mime
     raise StationError("Worker trả về tệp ảnh không hợp lệ")
+
+
+def video_mime(data, headers):
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        return "video/mp4"
+    if data.startswith(b"\x1a\x45\xdf\xa3"):
+        return "video/webm"
+    mime = (headers.get_content_type() if hasattr(headers, "get_content_type")
+            else str(headers.get("Content-Type", "")).split(";", 1)[0].strip())
+    if mime.startswith("video/") and data:
+        return mime
+    return None
 
 
 def download_media(worker, bundle, folder):
     images, videos, metadata, unavailable = [], [], [], []
     for index, file_id in enumerate(bundle["photo_file_ids"], start=1):
         data, headers = worker.photo(file_id)
+        vid = video_mime(data, headers)
+        if vid:
+            suffix = mimetypes.guess_extension(vid) or ".mp4"
+            path = folder / f"telegram-video-{index}{suffix}"
+            path.write_bytes(data)
+            videos.append(path)
+            continue
         suffix = mimetypes.guess_extension(image_mime(data, headers)) or ".img"
         path = folder / f"photo-{index}{suffix}"
         path.write_bytes(data)

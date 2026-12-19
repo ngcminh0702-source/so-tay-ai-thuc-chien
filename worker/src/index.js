@@ -26,7 +26,11 @@ export function extractPhotoFileId(message) {
   if (Array.isArray(message.photo) && message.photo.length > 0) {
     return message.photo.at(-1).file_id ?? null;
   }
-  if (message.document?.mime_type?.startsWith("image/")) {
+  if (message.video?.file_id) {
+    return message.video.file_id;
+  }
+  const mime = message.document?.mime_type ?? "";
+  if (mime.startsWith("image/") || mime.startsWith("video/")) {
     return message.document.file_id ?? null;
   }
   return null;
