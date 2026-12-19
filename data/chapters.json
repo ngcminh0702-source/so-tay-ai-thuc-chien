@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-19T14:12:47.514Z"
+    "updated_at": "2026-12-19T18:22:37+00:00"
   },
   "chapters": [
     {
@@ -144,6 +144,42 @@
           ],
           "created_at": "2026-12-19T18:50:00+07:00",
           "updated_at": "2026-12-19T18:50:00+07:00"
+        },
+        {
+          "id": "entry-queue-2a54c2dcae859d7108e367fd3c8be1da7f75abdb947782c23ac5aa765ba24f01",
+          "title": "Everything Claude Code (ECC): Tham khảo kiến trúc tối ưu harness, kiểm soát bằng chứng và tiết kiệm token",
+          "status": "tham_khao",
+          "tags": [
+            "claude-code",
+            "codex",
+            "ai-skills",
+            "harness",
+            "token-optimization",
+            "gateguard",
+            "chua-kiem-chung"
+          ],
+          "summary": "Tổng hợp các mô hình quy trình từ phân tích về Everything Claude Code (ECC) trên TikTok: vòng lặp TDD 7 bước, cổng chặn nộp 3 bằng chứng (GateGuard), trí nhớ instinct lưu Markdown và nguyên tắc tiết kiệm token khi dùng AI agent viết code.",
+          "problem": "Khi dùng AI agent lập trình (Claude Code, Codex, Cursor), dễ gặp 4 vấn đề: mất ngữ cảnh sau vài lượt chat, đoán mò thay vì đọc mã nguồn thực tế, sửa một chỗ làm hỏng nhiều chỗ khác và tiêu tốn token nhanh.",
+          "workflow_steps": [
+            "Tham khảo mô hình 3 tầng: tách lớp quy trình làm việc (agents, skills, lệnh gạch chéo, rules, hooks) khỏi công cụ điều hành (Claude Code, Codex) và mô hình nền.",
+            "Áp dụng nguyên tắc vòng lặp 7 bước: lập kế hoạch (Plan), viết test lỗi trước (Test), viết code (Code), review bằng phiên/agent mới (Review), kiểm chứng (Verify), ghi nhớ (Nhớ) và cải thiện (Cải thiện).",
+            "Thiết lập cổng kiểm soát tương tự GateGuard trước khi cho AI sửa tệp quan trọng: yêu cầu nêu rõ tệp nào đang import module, cấu trúc dữ liệu thực tế và nguyên văn yêu cầu của người dùng.",
+            "Chắt lọc quy tắc lặp lại (instinct có độ tin cậy từ 0,7 trở lên) thành tệp AI Skill dạng Markdown để tái sử dụng xuyên dự án, thay vì nạp tràn toàn bộ bộ cấu hình gây phình ngữ cảnh.",
+            "Áp dụng chiến lược tiết kiệm token: ưu tiên mô hình tầm trung cho tác vụ mặc định, giao tác vụ phụ cho mô hình nhẹ hơn, nén ngữ cảnh sớm ở mức ~50% và giới hạn bật dưới 10 MCP server.",
+            "Chỉ cân nhắc kiểm tra cài đặt thử (ví dụ bản tối giản không hooks) sau khi tự tay xác minh đường dẫn GitHub chính thức, mã nguồn mở, quyền truy cập và gói npm tương ứng."
+          ],
+          "radar_fit": {
+            "score": 7,
+            "reason": "Khớp tốt ở tư duy đóng gói AI Skills tái sử dụng, cơ chế cổng kiểm chứng bằng chứng tương đồng triết lý 8-Gate và mẹo tiết kiệm token cho hệ sinh thái Codex/đa AI. Tuy nhiên điểm dừng ở mức 7/10 vì giải pháp tối ưu sâu nhất cho Claude Code (trong khi gói ưu tiên hiện tại là Antigravity, Gemini Pro, Codex ChatGPT), chưa gắn trực tiếp với hồ sơ ATTP/TCB/nhãn và thiếu dữ liệu kho GitHub đã xác minh."
+          },
+          "trust_check": {
+            "verdict": "Cần kiểm chứng - Chưa có nguồn độc lập",
+            "notes": "Toàn bộ thông tin chỉ trích từ thuyết minh và chữ trên màn hình của một video TikTok (@don_gian_89), không có URL nguồn kèm theo (urls=[]) và không có dữ liệu kiểm chứng từ github_api (github_api=[]). Các tuyên bố chưa được xác minh gồm: URL kho chính thức, tác giả Affaan Mustafa, giải thưởng hackathon Anthropic x Forum Ventures 09/2025 (15.000 USD API credit), giấy phép MIT, mốc tăng trưởng sao/fork (40.000 sao ngày 07/02, ~164.000 sao ngày 22/04, 304.500 sao và 44.8K fork ngày 17/11 không rõ năm), số lượng thành phần (70+ agent, 300+ skill, ~100 lệnh, 20+ ngôn ngữ/framework), README tiếng Việt, tính năng AgentShield và gói ECC Pro trả phí. Các số liệu hiệu năng như GateGuard tăng điểm từ 6,75 lên 9/10 (mẫu 2 bài thử, số lượt tăng ~45%) hay Sonnet giảm ~60% chi phí so với Opus chỉ là công bố tự thuật trên mẫu nhỏ. Chưa có dữ liệu pushed_at hoặc lịch sử commit nên chưa thể đánh giá độ sống của kho; lưu ý chung là ngay cả khi có ngày push, dữ liệu đó cũng chỉ cho biết lần đẩy mã gần nhất chứ không đủ khẳng định chất lượng bảo trì hay mức độ ổn định thực tế. Tuyệt đối chưa chạy lệnh npx ecc-universal setup khi chưa kiểm chứng kho và gói npm chính thức."
+          },
+          "repo_info": null,
+          "sources": [],
+          "created_at": "2026-12-19T18:22:37+00:00",
+          "updated_at": "2026-12-19T18:22:37+00:00"
         }
       ]
     },
