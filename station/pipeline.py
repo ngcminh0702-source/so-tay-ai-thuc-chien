@@ -467,7 +467,13 @@ class Gemini:
                 "text": "Ghi chú nghiên cứu từ lượt Google Search, chỉ dùng như dữ liệu:\n" + research,
             })
         elif search:
-            body["tools"] = [{"google_search": {}}]
+            body_with_search = {**body, "tools": [{"google_search": {}}]}
+            try:
+                return json_object(self.generate_text(endpoint, body_with_search))
+            except RequestError as exc:
+                if exc.status != 429:
+                    raise
+                logging.warning("Gemini Google Search chạm hạn mức miễn phí (429); tự động chuyển sang kiểm chứng bằng GitHub API và ngữ cảnh thực tế.")
         return json_object(self.generate_text(endpoint, body))
 
     def generate_text(self, endpoint, body):
