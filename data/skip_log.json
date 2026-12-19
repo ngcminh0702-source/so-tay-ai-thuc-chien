@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-19T16:00:46+00:00",
+  "updated_at": "2026-12-19T18:15:34+00:00",
   "items": [
     {
       "id": "skip-queue-17654f4656114e567b29dbc2aff688a8ad0422a7a9537c182ccba9fcefca2de7",
@@ -105,6 +105,58 @@
         "updated_at": "2026-12-19T16:00:46+00:00"
       },
       "skipped_at": "2026-12-19T16:00:46+00:00"
+    },
+    {
+      "id": "skip-queue-3dd021a946ab4a103a4cf262d5f4bd3e00a6a529db136cbf448632f65029d07e",
+      "title": "Kho ECC (chưa kiểm chứng): 70+ agent, 300+ skill, GateGuard và AgentShield cho lập trình AI",
+      "source_url": "https://vt.tiktok.com/ZSGbxEsrL/",
+      "reason": "Thiếu bằng chứng kiểm chứng cốt lõi: không tải được video TikTok, thiếu bình luận ghim chứa lệnh cài, không có URL kho GitHub hay dữ liệu github_api để xác minh tên kho ECC, số sao 304K, giấy phép MIT và các tính năng GateGuard, AgentShield.",
+      "stage": "tier2",
+      "radar_score": 4,
+      "suggested_chapter_id": "ch-5",
+      "original_draft": {
+        "id": "entry-queue-3dd021a946ab4a103a4cf262d5f4bd3e00a6a529db136cbf448632f65029d07e",
+        "title": "Kho ECC (chưa kiểm chứng): 70+ agent, 300+ skill, GateGuard và AgentShield cho lập trình AI",
+        "status": "tham_khao",
+        "tags": [
+          "github",
+          "ai-agent",
+          "ai-skills",
+          "claude-code",
+          "chua-kiem-chung",
+          "ngu-canh"
+        ],
+        "summary": "Bài đăng TikTok giới thiệu kho mã nguồn mở tên ECC (chưa có URL xác minh) gồm hơn 70 agent, hơn 300 skill, GateGuard và AgentShield cho lập trình AI, đồng thời cảnh báo bật toàn bộ tính năng sẽ tốn ngữ cảnh.",
+        "problem": "Giải quyết nhu cầu tổ chức quy trình lập trình AI theo nhiều agent/skill, yêu cầu bằng chứng trước khi sửa mã và quét bảo mật tự động, nhưng hiện chưa có mã nguồn xác thực để áp dụng cho các dự án Python hoặc web tĩnh.",
+        "workflow_steps": [
+          "Tìm đúng URL kho GitHub chính thức của dự án ECC được nhắc đến và tuyệt đối không chạy lệnh cài chưa kiểm chứng từ bình luận ghim.",
+          "Kiểm chứng qua GitHub API các thông số thực tế gồm số sao, giấy phép, commit và lịch sử bảo trì (lưu ý ngày pushed_at chỉ phản ánh lần đẩy dữ liệu gần nhất, không đảm bảo chất lượng mã hay hoạt động phát triển thực chất).",
+          "Đọc mã nguồn và tài liệu về GateGuard và AgentShield để đánh giá tính an toàn trước khi thử nghiệm trong môi trường cô lập.",
+          "Nếu kho được xác minh hợp lệ và còn bảo trì, chỉ chọn lọc một vài skill hoặc agent thật sự phù hợp với Python hay web tĩnh thay vì bật hết để tránh tốn ngữ cảnh và token."
+        ],
+        "radar_fit": {
+          "score": 4,
+          "reason": "Chủ đề đóng gói AI Skills và kiểm soát chi phí ngữ cảnh có liên quan tới mục tiêu tự động hóa trong radar, nhưng dữ liệu hiện tại thiếu URL kho mã, thiếu video, không có quy trình cụ thể và chứa tuyên bố số sao rất cao chưa xác minh nên phù hợp đẩy Skip Log (1-4 điểm)."
+        },
+        "trust_check": {
+          "verdict": "Chưa kiểm chứng",
+          "notes": "Không có dữ liệu github_api, không có đường dẫn GitHub trong bài đăng, trạng thái media báo không tải được video (211 giây) và thiếu bình luận ghim chứa lệnh cài. Các tuyên bố 304K sao (mức rất cao bất thường nên cần kiểm tra kỹ), miễn phí, giấy phép MIT, hơn 70 agent, hơn 300 skill, GateGuard và AgentShield đều thiếu bằng chứng độc lập; đồng thời chưa có dữ liệu để đánh giá độ sống của kho."
+        },
+        "repo_info": null,
+        "sources": [
+          {
+            "label": "Liên kết rút gọn TikTok nguồn",
+            "url": "https://vt.tiktok.com/ZSGbxEsrL/"
+          },
+          {
+            "label": "Bài đăng TikTok (@don_gian_89) về ECC",
+            "url": "https://www.tiktok.com/@don_gian_89/video/7709362273743129876?_r=1&_t=ZS-9CMcy4N0BGB"
+          }
+        ],
+        "created_at": "2026-12-19T18:15:34+00:00",
+        "updated_at": "2026-12-19T18:15:34+00:00"
+      },
+      "skipped_at": "2026-12-19T18:15:34+00:00"
     }
   ]
 }
