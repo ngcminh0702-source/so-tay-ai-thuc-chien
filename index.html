@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sổ Tay AI Thực Chiến</title>
+  <link rel="stylesheet" href="./assets/base.css">
+  <link rel="stylesheet" href="./assets/reader.css">
+  <script defer src="./assets/shared.js"></script>
+  <script defer src="./assets/reader.js"></script>
+</head>
+<body id="cover">
+  <header class="top">
+    <div class="toolbar">
+      <button id="open" class="plain" aria-label="Mở mục lục" data-icon="menu"></button>
+      <a class="brand" href="#cover" data-icon="book">Sổ Tay AI Thực Chiến</a>
+      <div class="sizes" role="group" aria-label="Cỡ chữ">
+        <button data-size="0" aria-label="Chữ nhỏ">A−</button>
+        <button data-size="1" aria-label="Cỡ chữ chuẩn">A</button>
+        <button data-size="2" aria-label="Chữ lớn">A+</button>
+      </div>
+      <button class="plain" id="theme" title="Giao diện tối" aria-label="Giao diện tối"></button>
+      <button class="plain" id="print" title="In / Xuất PDF" aria-label="In / Xuất PDF" data-icon="print"></button>
+      <a class="button" href="./admin/" data-icon="edit" aria-label="Biên tập"><span>Biên tập</span></a>
+    </div>
+  </header>
+  <div class="layout">
+    <aside></aside>
+    <dialog id="drawer" aria-label="Mục lục">
+      <nav>
+        <div class="kicker" data-icon="list">Mục lục <button class="plain" id="close" aria-label="Đóng mục lục" data-icon="close"></button></div>
+        <div id="links"></div>
+      </nav>
+    </dialog>
+    <main>
+      <section id="hero" aria-label="Bìa sách">Đang tải sổ tay…</section>
+      <div id="browse" hidden>
+        <h2>Tra cứu sổ tay</h2>
+        <div class="search" data-icon="search">
+          <input type="search" id="query" aria-label="Tìm trong sổ tay" placeholder="Tìm theo từ khóa, công cụ, quy trình…">
+          <kbd>/</kbd>
+        </div>
+        <div class="row" id="filters"></div>
+        <div class="row">
+          <span id="matches" aria-live="polite"></span>
+          <button id="reset" class="plain" data-icon="close" hidden>Xóa bộ lọc</button>
+        </div>
+      </div>
+      <div id="chapters"></div>
+      <section id="skip-log"></section>
+    </main>
+  </div>
+</body>
+</html>

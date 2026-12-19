@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Biên tập · Sổ Tay AI Thực Chiến</title>
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script defer src="../assets/shared.js"></script>
+  <script defer src="./admin.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="toolbar">
+      <a href="./" class="brand" data-icon="book">Biên tập sổ tay</a>
+      <button id="theme" class="plain" title="Giao diện tối" aria-label="Giao diện tối"></button>
+      <a href="../" class="button" data-icon="back">Xem Web Đọc</a>
+      <button id="logout" hidden>Đăng xuất / Xóa Token</button>
+    </div>
+  </header>
+  <main>
+    <form class="panel" id="login" autocomplete="off">
+      <div class="kicker" data-icon="shield">Sổ Tay AI Thực Chiến</div>
+      <h1>Đăng nhập biên tập</h1>
+      <p>Tạo <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained GitHub PAT ↗</a> chỉ cho kho sách, cấp quyền <b>Contents: Read and write</b>.</p>
+      <label>Token GitHub<input type="password" name="token" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <details>
+        <summary>Cấu hình kho GitHub</summary>
+        <label>Chủ sở hữu<input name="owner" required value="ngcminh0702-source"></label>
+        <label>Tên kho<input name="repo" required value="so-tay-ai-thuc-chien"></label>
+        <label>Nhánh<input name="branch" required value="main"></label>
+      </details>
+      <small>Token được lưu trong localStorage của trình duyệt này. Chỉ đăng nhập trên thiết bị tin cậy.</small>
+      <button class="primary">Kiểm tra &amp; Đăng nhập</button>
+    </form>
+    <div id="workspace" hidden>
+      <div class="row heading">
+        <div><div class="kicker">Không gian biên tập</div><h1>Sổ Tay AI Thực Chiến</h1></div>
+        <div class="row"><small id="repo"></small><button id="refresh">Tải lại dữ liệu</button></div>
+      </div>
+      <nav aria-label="Công cụ biên tập"></nav>
+      <section id="drafts"></section>
+      <section id="layout" hidden></section>
+      <section id="merge" hidden></section>
+      <section id="radar" hidden>
+        <div class="row heading"><h2>Radar công việc</h2>
+          <button id="preview-toggle" aria-pressed="false">Xem trước</button>
+        </div>
+        <div id="editor">
+          <textarea aria-label="Nội dung radar.md" spellcheck="false"></textarea>
+          <div class="panel" id="preview" hidden></div>
+        </div>
+        <div class="save"><button class="primary" id="save-radar">Lưu radar.md lên GitHub</button></div>
+      </section>
+      <section id="skip" hidden></section>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <form id="entry-form"></form>
+    <div class="alerts" aria-live="polite"></div>
+  </dialog>
+  <div class="alerts" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 350" fill="none">
+ <defs>
+  <linearGradient id="cloth" x2=".2" y2="1">
+   <stop stop-color="#417766"/><stop offset=".5" stop-color="#235949"/><stop offset="1" stop-color="#123d33"/>
+  </linearGradient>
+  <linearGradient id="spine" x2="0" y2="1">
+   <stop stop-color="#0f362c"/><stop offset=".23" stop-color="#336859"/><stop offset=".7" stop-color="#173d32"/><stop offset="1" stop-color="#0d2c25"/>
+  </linearGradient>
+  <linearGradient id="paper" x2="1" y2=".25">
+   <stop stop-color="#b9975d"/><stop offset=".2" stop-color="#ffefc9"/><stop offset=".85" stop-color="#f1dfb8"/><stop offset="1" stop-color="#b39666"/>
+  </linearGradient>
+  <pattern id="lines" width="30" height="6" patternUnits="userSpaceOnUse">
+   <path stroke="#936f41" stroke-width=".55" opacity=".6" d="M0 0h30M0 2h19m3 0h8M0 5h7m4 0h19"/>
+  </pattern>
+  <pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse">
+   <path d="M0 0l4 4M0 4l4-4" stroke="#f8df97" opacity=".17" stroke-width=".5"/>
+  </pattern>
+  <path id="star" d="M0-14Q1-1 10 0 1 1 0 14-1 1-10 0-1-1 0-14Z" fill="#c39444"/>
+  <g id="leaf">
+   <path d="M0 0Q-23-24 5-62Q20-23 0 0" fill="currentColor"/>
+   <path d="M0 0Q-4-22 5-62Q20-23 0 0" fill="#113a30" opacity=".32"/>
+   <path d="M0 2Q-3-29 4-56M0-10l-7-14m7 6 8-16m-7 4-4-10" stroke="#e4d4a0" stroke-width=".7"/>
+  </g>
+  <g id="sprig">
+   <path d="M-4 2Q-4-103 38-181" stroke="#5a7559" stroke-width="2"/>
+   <use href="#leaf" transform="translate(35 -174) rotate(19) scale(.87 1)" color="#648369"/>
+   <use href="#leaf" transform="translate(23 -146) rotate(-24)" color="#476e54"/>
+   <use href="#leaf" transform="translate(19 -134) rotate(48)" color="#81926a"/>
+   <use href="#leaf" transform="translate(10 -104) rotate(-38) scale(1.2)" color="#789174"/>
+   <use href="#leaf" transform="translate(6 -85) rotate(50) scale(1.3)" color="#426b56"/>
+   <use href="#leaf" transform="translate(0 -55) rotate(-50) scale(1.4)" color="#2b5947"/>
+   <use href="#leaf" transform="translate(-2 -43) rotate(66) scale(1.3)" color="#708765"/>
+  </g>
+  <g id="band" stroke="#d4ae64">
+   <path d="M0 0Q-7 19 0 39" stroke-width="3"/>
+   <path d="M5 0Q-2 19 5 39M-5 0Q-12 19-5 39"/>
+  </g>
+  <g id="book">
+   <path d="M-169-29 4 44 154-20v-6L-10-91Z" fill="#162e26" stroke="#112e26"/>
+   <g transform="skewY(-23)">
+    <path id="edge" d="M1 1H150Q144 19 150 39H1Z" fill="url(#paper)"/>
+    <use href="#edge" fill="url(#lines)"/>
+    <path d="M4 3h145M2 38h149" stroke="#694a24" stroke-width="2"/>
+    <path d="M1-2h153v6H1Z M1 39h153v5H1Z" fill="currentColor" stroke="#27362a"/>
+   </g>
+   <g transform="skewY(23)">
+    <path id="back" d="M-162-2Q-183 0-169 43L5 44Q-5 14 5-2Z" fill="var(--binding,url(#spine))" stroke="#20382c"/>
+    <use href="#back" fill="url(#grain)" style="fill:url(#grain)" opacity=".2"/>
+    <path d="M-166 1H2m-171 39H2" stroke="#c99c4a"/>
+    <use href="#band" x="-147"/><use href="#band" x="-129"/><use href="#band" x="-38"/><use href="#band" x="-20"/>
+    <path d="M-120 18h23m22 0h22m-65 4h20m25 0h20" stroke="#cfa458"/>
+    <use href="#star" transform="translate(-86 20) scale(.76)"/>
+   </g>
+   <g transform="matrix(1 .424 -1 .424 -18 -136)">
+    <rect width="172" height="151" rx="5" fill="var(--top,url(#cloth))" stroke="#253c32" stroke-width="2"/>
+    <rect width="172" height="151" rx="5" fill="url(#grain)"/>
+    <g stroke="#d2ab63">
+     <rect x="9" y="8" width="154" height="126" rx="2"/>
+     <path d="M23 12H149q0 10 10 10v98q-10 0-10 10H23q0-10-10-10V22q10 0 10-10ZM0 142h172"/>
+     <circle cx="86" cy="71" r="38"/><circle cx="86" cy="71" r="34" stroke-dasharray="1 3"/>
+     <path d="M30 71h112M86 22v98M60 45l52 52M60 97l52-52"/>
+    </g>
+    <use href="#star" transform="translate(86 71) scale(2.4 2.2)"/>
+   </g>
+  </g>
+  <radialGradient id="shadow"><stop stop-color="#443520" stop-opacity=".4"/><stop offset="1" stop-color="#443520" stop-opacity="0"/></radialGradient>
+ </defs>
+ <circle cx="224" cy="159" r="137" fill="#dbb56a" opacity=".12"/>
+ <g stroke="#bf9954" stroke-width=".9">
+  <circle cx="224" cy="159" r="148" opacity=".7"/>
+  <circle cx="224" cy="159" r="157" stroke-dasharray="1 6"/>
+  <ellipse cx="225" cy="161" rx="212" ry="75" transform="rotate(-23 225 161)" opacity=".65"/>
+  <path d="M53 88h55l31-31h28m-85 45h35l18-18h38M292 51h36l24 24h42"/>
+  <g fill="#bd9041"><circle cx="53" cy="88" r="3"/><circle cx="82" cy="102" r="2"/><circle cx="394" cy="75" r="3"/><circle cx="292" cy="51" r="2"/></g>
+ </g>
+ <use href="#star" x="87" y="50"/><use href="#star" x="242" y="30"/><use href="#star" x="407" y="145"/>
+ <ellipse cx="223" cy="267" rx="219" ry="76" fill="url(#shadow)"/>
+ <use href="#sprig" transform="translate(129 267) rotate(-39) scale(-.74 .74)"/>
+ <use href="#sprig" transform="translate(320 255) rotate(4) scale(.91 .97)"/>
+ <use href="#sprig" transform="translate(314 271) rotate(34) scale(.62 .62)"/>
+ <use href="#book" transform="translate(247 275) rotate(-3) scale(1.04 1)" color="#204c40"/>
+ <use href="#book" transform="translate(224 233) rotate(4) scale(.98 .93)" style="--top:#ad7336;--binding:#955726" color="#9f682e"/>
+ <use href="#book" transform="translate(238 189)" color="#214e40"/>
+ <path d="M283 187q12-5 23-10c13 3 7 42 22 69l-15-5-9 15c-12-28-5-63-21-69" fill="#b34e28" stroke="#8a381d"/>
+ <path d="M290 186c14 3 6 40 15 63m-3-69c14 3 7 38 21 61" stroke="#f4b457"/>
+ <use href="#star" x="60" y="263"/><use href="#star" x="388" y="246"/>
+</svg>
