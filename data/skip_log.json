@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-19T21:08:37+07:00",
+  "updated_at": "2026-12-19T16:00:46+00:00",
   "items": [
     {
       "id": "skip-queue-17654f4656114e567b29dbc2aff688a8ad0422a7a9537c182ccba9fcefca2de7",
@@ -54,6 +54,57 @@
         "updated_at": "2026-12-19T21:08:37+07:00"
       },
       "skipped_at": "2026-12-19T21:08:37+07:00"
+    },
+    {
+      "id": "skip-queue-c80e8875a655b7cbc80a10dd057935fe3cc502cae049b1cc42de643f48e1c994",
+      "title": "Craft Anything: Plugin Claude Code tự đối chiếu bản dựng (Chưa xác minh được repo gốc và số liệu từ video TikTok.)",
+      "source_url": "https://vt.tiktok.com/ZSGbFCuX7/",
+      "reason": "Thiếu liên kết kho GitHub chính thức và không tải được video TikTok để kiểm chứng nội dung; các tuyên bố nổi bật (đặc biệt con số vượt 37.000 sao sau 2 ngày) chưa có bằng chứng xác thực và hướng dẫn cài đặt thiếu quy trình kiểm tra an toàn. Đồng thời, công cụ dựng lại app/game bằng Rust qua Claude Code ít khớp với ưu tiên cốt lõi hiện tại trong Radar.",
+      "stage": "tier2",
+      "radar_score": 3,
+      "suggested_chapter_id": "ch-2",
+      "original_draft": {
+        "id": "entry-queue-c80e8875a655b7cbc80a10dd057935fe3cc502cae049b1cc42de643f48e1c994",
+        "title": "Craft Anything: Plugin Claude Code tự đối chiếu bản dựng (Chưa xác minh được repo gốc và số liệu từ video TikTok.)",
+        "status": "tham_khao",
+        "tags": [
+          "claude-code",
+          "plugin",
+          "rust",
+          "vibecoding",
+          "chua-xac-minh"
+        ],
+        "summary": "Bài đăng TikTok giới thiệu Craft Anything như một plugin miễn phí cho Claude Code giúp dựng lại web, ứng dụng hoặc game bằng Rust và tự đối chiếu với bản gốc để sửa sai lệch. Tuy nhiên, nội dung thiếu liên kết GitHub xác thực và không tải được video nên chưa đủ cơ sở áp dụng.",
+        "problem": "Khi dùng AI dựng lại hoặc tái cấu trúc giao diện web, ứng dụng hay game từ đầu, bản dựng mới dễ bị lệch chức năng hoặc hiển thị so với bản gốc và tốn công rà soát thủ công.",
+        "workflow_steps": [
+          "Xác minh liên kết GitHub chính thức của Craft Anything, đọc kỹ mã nguồn, giấy phép và đánh giá rủi ro bảo mật trước khi cài đặt (chưa thể thực hiện từ dữ liệu hiện tại).",
+          "Theo mô tả chưa kiểm chứng từ bài đăng: mở Claude Code, cung cấp đường dẫn kho GitHub đã được xác minh để cài plugin.",
+          "Chọn một ứng dụng web hoặc tiện ích nhỏ muốn thử nghiệm dựng lại bằng Rust và cung cấp đầu vào bản gốc.",
+          "Chạy quy trình dựng lại, kiểm tra kỹ bước tự đối chiếu với bản gốc và rà soát lại các chỗ sửa lệch bằng kiểm thử thực tế."
+        ],
+        "radar_fit": {
+          "score": 3,
+          "reason": "Điểm thấp vì thiếu bằng chứng kiểm chứng, không có quy trình cụ thể tái sử dụng ngay và tuyên bố tăng trưởng sao có dấu hiệu giật gân. Việc dựng lại app/game bằng Rust qua Claude Code không phục vụ trực tiếp mảng ATTP, Python/docxtpl, Google Sheets 8-Gate, web tĩnh GitHub Pages, IELTS hay Lead Auditor; ngoài ra gói công cụ ưu tiên hiện tại của Radar là Antigravity, Gemini Pro và Codex ChatGPT."
+        },
+        "trust_check": {
+          "verdict": "Chưa thể kiểm chứng",
+          "notes": "Không tải được video TikTok nên không thể trích xuất hình ảnh, âm thanh, bản demo hay liên kết GitHub thực tế. Dữ liệu github_api rỗng nên chưa xác minh được kho mã nguồn chính chủ, số sao, giấy phép hay ngày pushed_at (lưu ý kể cả khi có dữ liệu repo sau này, ngày push chỉ phản ánh thời điểm đẩy mã lên kho và có giới hạn trong việc đánh giá chất lượng bảo trì hay mức độ hoạt động thực tế). Tuyên bố đạt hơn 37.000 sao GitHub sau 2 ngày hoàn toàn chưa có bằng chứng kiểm chứng. Không nên làm theo hướng dẫn dán trực tiếp đường dẫn chưa xác minh vào Claude Code để tự cài đặt vì rủi ro bảo mật và chạy mã không đáng tin cậy."
+        },
+        "repo_info": null,
+        "sources": [
+          {
+            "label": "Liên kết rút gọn bài đăng TikTok (chưa tải được media để xác minh nội dung hình ảnh/âm thanh và link repo bên trong video.)",
+            "url": "https://vt.tiktok.com/ZSGbFCuX7/"
+          },
+          {
+            "label": "Liên kết đầy đủ video TikTok (@minhhai.property2) dùng để truy xuất lại nguồn khi cần kiểm chứng thủ công.",
+            "url": "https://www.tiktok.com/@minhhai.property2/video/7710980302570654984?_r=1&_t=ZS-9CMOfjxdDyq"
+          }
+        ],
+        "created_at": "2026-12-19T16:00:46+00:00",
+        "updated_at": "2026-12-19T16:00:46+00:00"
+      },
+      "skipped_at": "2026-12-19T16:00:46+00:00"
     }
   ]
 }
