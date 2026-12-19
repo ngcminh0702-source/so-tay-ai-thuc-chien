@@ -1,0 +1,273 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import worker, { extractUrls, safeEqual } from "./src/index.js";
+
+const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
+const stationHeaders = { Authorization: "Bearer test-station-key" };
+const webhookHeaders = { "X-Telegram-Bot-Api-Secret-Token": "test-webhook-secret" };
+const chat = { id: -10001 };
+
+function setup(t) {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(schema);
+  t.after(() => sqlite.close());
+  const DB = {
+    prepare(sql) {
+      const statement = sqlite.prepare(sql);
+      function bound(params) {
+        const prepared = {
+          all() {
+            return { results: statement.all(...params) };
+          },
+          run() {
+            const { changes } = statement.run(...params);
+            return { results: [], meta: { changes } };
+          },
+        };
+        prepared.execute = statement.columns().length > 0 ? prepared.all : prepared.run;
+        return prepared;
+      }
+      return { ...bound([]), bind: (...params) => bound(params) };
+    },
+    batch(statements) {
+      sqlite.exec("BEGIN");
+      try {
+        const results = statements.map((statement) => statement.execute());
+        sqlite.exec("COMMIT");
+        return results;
+      } catch (error) {
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  };
+  const env = {
+    DB,
+    TELEGRAM_BOT_TOKEN: "test-bot-token",
+    ALLOWED_CHAT_ID: String(chat.id),
+    TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
+    STATION_API_KEY: "test-station-key",
+  };
+  const calls = [];
+  const fileBytes = Uint8Array.of(0, 128, 255);
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    const url = new URL(input);
+    assert.equal(url.origin, "https://api.telegram.org");
+    calls.push({ url, options });
+    if (url.pathname === "/bottest-bot-token/sendMessage") {
+      return Response.json({ ok: true, result: { message_id: 999 } });
+    }
+    if (url.pathname === "/bottest-bot-token/getFile") {
+      return Response.json({ ok: true, result: { file_path: "photos/file_1.jpg" } });
+    }
+    if (url.pathname === "/file/bottest-bot-token/photos/file_1.jpg") {
+      return new Response(fileBytes, { headers: { "Content-Type": "image/jpeg" } });
+    }
+    assert.fail(`Unexpected Telegram request: ${url.pathname}`);
+  });
+
+  function request(path, { method = "GET", headers = {}, body } = {}) {
+    return worker.fetch(new Request(`https://worker.example${path}`, {
+      method,
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    }), env, {});
+  }
+
+  return {
+    env,
+    sqlite,
+    calls,
+    fileBytes,
+    request,
+    rows: () => sqlite.prepare("SELECT * FROM queue_items ORDER BY telegram_message_id").all(),
+    replies: () => calls.filter(({ url }) => url.pathname.endsWith("/sendMessage"))
+      .map(({ options }) => JSON.parse(options.body)),
+    webhook: (body, headers = webhookHeaders) => request("/webhook/telegram", {
+      method: "POST", headers, body,
+    }),
+    ack: (body, headers = stationHeaders) => request("/api/queue/ack", {
+      method: "POST", headers, body,
+    }),
+  };
+}
+
+test("GET /health reports the service name", async (t) => {
+  const { request } = setup(t);
+  const response = await request("/health");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, service: "so-tay-ai-queue-bot" });
+});
+
+test("secret comparison requires an exact, nonempty match", async () => {
+  assert.equal(await safeEqual("đúng", "đúng"), true);
+  assert.equal(await safeEqual("đủng", "đúng"), false);
+  assert.equal(await safeEqual("đún", "đúng"), false);
+  assert.equal(await safeEqual("", ""), false);
+});
+
+test("URL extraction trims punctuation and preserves queries", () => {
+  assert.deepEqual(extractUrls('https://example.com/a?q=1), <http://example.org/b];>'), [
+    "https://example.com/a?q=1", "http://example.org/b",
+  ]);
+});
+
+test("webhook rejects missing and invalid secrets before any side effects", async (t) => {
+  const { webhook, rows, calls } = setup(t);
+  const update = { message: { message_id: 1, chat, text: "hello" } };
+  for (const headers of [{}, { "X-Telegram-Bot-Api-Secret-Token": "wrong" }]) {
+    assert.equal((await webhook(update, headers)).status, 401);
+  }
+  assert.deepEqual(rows(), []);
+  assert.deepEqual(calls, []);
+});
+
+test("webhook ignores an unauthorized chat without storing or replying", async (t) => {
+  const { webhook, rows, calls } = setup(t);
+  const response = await webhook({ message: { message_id: 1, chat: { id: 10001 }, text: "/start" } });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, ignored: "unauthorized_chat" });
+  assert.deepEqual(rows(), []);
+  assert.deepEqual(calls, []);
+});
+
+test("webhook ignores non-message updates and empty messages", async (t) => {
+  const { webhook, rows, calls } = setup(t);
+  const noMessage = await webhook({ update_id: 1 });
+  assert.deepEqual(await noMessage.json(), { ok: true, ignored: true });
+  const emptyMessage = await webhook({ message: { message_id: 1, chat, text: "  " } });
+  assert.deepEqual(await emptyMessage.json(), { ok: true, ignored: "empty" });
+  assert.deepEqual(rows(), []);
+  assert.deepEqual(calls, []);
+});
+
+test("webhook stores a single URL, acknowledges it once and deduplicates delivery", async (t) => {
+  const { webhook, rows, replies } = setup(t);
+  const update = { message: { message_id: 7, chat, text: "  Xem https://github.com/org/repo. " } };
+  assert.equal((await webhook(update)).status, 200);
+  assert.equal((await webhook(update)).status, 200);
+  const [row] = rows();
+  assert.equal(rows().length, 1);
+  assert.equal(row.id, `tg_${chat.id}_7`);
+  assert.equal(row.telegram_message_id, 7);
+  assert.equal(row.chat_id, String(chat.id));
+  assert.equal(row.text_content, "Xem https://github.com/org/repo.");
+  assert.deepEqual(JSON.parse(row.urls_json), ["https://github.com/org/repo"]);
+  assert.equal(row.status, "pending");
+  assert.equal(new Date(row.created_at).toISOString(), row.created_at);
+  assert.deepEqual(replies(), [{
+    chat_id: String(chat.id),
+    text: "✅ Đã lưu vào hàng đợi Sổ Tay AI. Khi mở máy tính, bấm đúp Xu_Ly_Sach_AI.bat để xử lý.",
+  }]);
+});
+
+test("webhook stores three concurrent album photos and replies once", async (t) => {
+  const { webhook, rows, replies } = setup(t);
+  const updates = [1, 2, 3].map((id) => ({
+    message: {
+      message_id: id, chat, media_group_id: "album-1",
+      photo: [{ file_id: `small-${id}` }, { file_id: `large-${id}` }],
+    },
+  }));
+  const responses = await Promise.all(updates.map((update) => webhook(update)));
+  assert.deepEqual(responses.map(({ status }) => status), [200, 200, 200]);
+  assert.equal((await webhook(updates[0])).status, 200);
+  assert.deepEqual(rows().map(({ media_group_id, photo_file_id }) => [media_group_id, photo_file_id]), [
+    ["album-1", "large-1"], ["album-1", "large-2"], ["album-1", "large-3"],
+  ]);
+  assert.equal(replies().length, 1);
+});
+
+test("webhook accepts an edited update with an image attachment and caption", async (t) => {
+  const { webhook, rows } = setup(t);
+  const response = await webhook({
+    edited_message: {
+      message_id: 9, chat, caption: "Ảnh bài viết https://example.com",
+      document: { mime_type: "image/png", file_id: "attachment-id" },
+    },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(rows()[0].photo_file_id, "attachment-id");
+  assert.deepEqual(JSON.parse(rows()[0].urls_json), ["https://example.com"]);
+});
+
+test("Telegram commands return guidance and grouped counts without queuing commands", async (t) => {
+  const { webhook, rows, ack, replies } = setup(t);
+  await webhook({ message: { message_id: 1, chat, text: "item" } });
+  await ack({ ids: [rows()[0].id], status: "done" });
+  for (const [id, text] of [[2, "/start"], [3, "/status"]]) {
+    assert.equal((await webhook({ message: { message_id: id, chat, text } })).status, 200);
+  }
+  assert.equal(rows().length, 1);
+  assert.match(replies()[1].text, /Facebook.*TikTok.*GitHub.*Xu_Ly_Sach_AI\.bat/);
+  assert.equal(replies()[2].text, "Chờ xử lý: 0\nCần ảnh chụp: 0\nĐã xong: 1\nĐã bỏ qua: 0");
+});
+
+test("pending queue requires bearer auth and returns the oldest 200 pending rows", async (t) => {
+  const { request, sqlite } = setup(t);
+  const path = "/api/queue/pending";
+  assert.equal((await request(path)).status, 401);
+  assert.equal((await request(path, { headers: { Authorization: "Bearer wrong" } })).status, 401);
+  const insert = sqlite.prepare(
+    "INSERT INTO queue_items (id, telegram_message_id, chat_id, status, urls_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  for (let id = 202; id >= 0; id--) {
+    insert.run(String(id), id, String(chat.id), id === 0 ? "done" : "pending",
+      '["https://example.com"]', new Date(id).toISOString());
+  }
+  const response = await request(path, { headers: stationHeaders });
+  assert.equal(response.status, 200);
+  const { ok, count, items } = await response.json();
+  assert.equal(ok, true);
+  assert.equal(count, 200);
+  assert.deepEqual(items.map(({ telegram_message_id }) => telegram_message_id),
+    Array.from({ length: 200 }, (_, index) => index + 1));
+  assert.deepEqual(items[0].urls, ["https://example.com"]);
+});
+
+test("ack validates inputs and updates status, note and timestamp in one statement", async (t) => {
+  const { webhook, ack, rows } = setup(t);
+  for (const id of [1, 2, 3]) {
+    await webhook({ message: { message_id: id, chat, text: "item" } });
+  }
+  const ids = rows().slice(0, 2).map(({ id }) => id);
+  assert.equal((await ack({ ids, status: "done" }, {})).status, 401);
+  for (const body of [
+    { ids: [], status: "done" },
+    { ids: [null], status: "done" },
+    { ids, status: "invalid" },
+    { ids, status: "done", note: 1 },
+  ]) {
+    assert.equal((await ack(body)).status, 400);
+  }
+  assert.ok(rows().every(({ status }) => status === "pending"));
+  const response = await ack({ ids, status: "need_screenshot", note: "Cần ảnh bình luận" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, updated: 2 });
+  const [first, second, untouched] = rows();
+  for (const row of [first, second]) {
+    assert.equal(row.status, "need_screenshot");
+    assert.equal(row.note, "Cần ảnh bình luận");
+    assert.equal(new Date(row.processed_at).toISOString(), first.processed_at);
+  }
+  assert.equal(untouched.status, "pending");
+  assert.equal(untouched.processed_at, null);
+  assert.equal((await ack({ ids: [first.id], status: "pending" })).status, 200);
+  assert.equal(rows()[0].status, "pending");
+  assert.equal(rows()[0].note, null);
+});
+
+test("Telegram file route requires bearer auth and streams the downloaded bytes", async (t) => {
+  const { request, calls, fileBytes } = setup(t);
+  const path = "/api/telegram/file/a%2Bb%2Fc";
+  assert.equal((await request(path)).status, 401);
+  assert.equal(calls.length, 0);
+  const response = await request(path, { headers: stationHeaders });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Content-Type"), "image/jpeg");
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), fileBytes);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].url.searchParams.get("file_id"), "a+b/c");
+});

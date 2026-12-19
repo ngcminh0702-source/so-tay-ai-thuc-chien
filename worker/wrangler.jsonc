@@ -1,0 +1,13 @@
+{
+  "name": "so-tay-ai-queue-bot",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-19",
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "so-tay-ai-queue",
+      "database_id": "9edd041b-f18d-4682-a855-d589a206d69b"
+    }
+  ]
+}

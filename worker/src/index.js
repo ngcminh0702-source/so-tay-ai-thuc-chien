@@ -1,0 +1,233 @@
+const SERVICE = "so-tay-ai-queue-bot";
+const TELEGRAM_API = "https://api.telegram.org";
+const STATUSES = new Set(["done", "need_screenshot", "skipped", "error", "pending"]);
+const SAVED_MESSAGE = "✅ Đã lưu vào hàng đợi Sổ Tay AI. Khi mở máy tính, bấm đúp Xu_Ly_Sach_AI.bat để xử lý.";
+const START_MESSAGE = "Gửi link Facebook (FB), TikTok, GitHub hoặc ảnh chụp màn hình bài viết kèm bình luận. Khi mở máy tính, bấm đúp Xu_Ly_Sach_AI.bat để xử lý.";
+const encoder = new TextEncoder();
+
+export async function safeEqual(value, expected) {
+  if (typeof value !== "string" || typeof expected !== "string" || !expected) {
+    return false;
+  }
+  // Web Crypto verifies a fixed-size tag regardless of the supplied string length.
+  const key = await crypto.subtle.generateKey(
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"],
+  );
+  const tag = await crypto.subtle.sign("HMAC", key, encoder.encode(expected));
+  return crypto.subtle.verify("HMAC", key, tag, encoder.encode(value));
+}
+
+export function extractUrls(text) {
+  return (text.match(/https?:\/\/[^\s<>"]+/gi) ?? [])
+    .map((url) => url.replace(/[.,);\]!?}']+$/, ""));
+}
+
+export function extractPhotoFileId(message) {
+  if (Array.isArray(message.photo) && message.photo.length > 0) {
+    return message.photo.at(-1).file_id ?? null;
+  }
+  if (message.document?.mime_type?.startsWith("image/")) {
+    return message.document.file_id ?? null;
+  }
+  return null;
+}
+
+function error(status, code) {
+  return Response.json({ ok: false, error: code }, { status });
+}
+
+function logError(event) {
+  console.error(JSON.stringify({ service: SERVICE, event }));
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+async function telegram(env, method, { query, body } = {}) {
+  const url = new URL(`/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, TELEGRAM_API);
+  if (query) url.search = new URLSearchParams(query);
+  const options = { redirect: "error" };
+  if (body) {
+    options.method = "POST";
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error("Telegram request failed");
+  const result = await response.json();
+  if (result.ok !== true) throw new Error("Telegram rejected the request");
+  return result.result;
+}
+
+async function sendMessage(env, chatId, text) {
+  await telegram(env, "sendMessage", { body: { chat_id: chatId, text } });
+}
+
+async function statusMessage(db) {
+  const { results } = await db.prepare(
+    "SELECT status, COUNT(*) AS count FROM queue_items GROUP BY status",
+  ).all();
+  const counts = Object.fromEntries(results.map(({ status, count }) => [status, count]));
+  return [
+    `Chờ xử lý: ${counts.pending ?? 0}`,
+    `Cần ảnh chụp: ${counts.need_screenshot ?? 0}`,
+    `Đã xong: ${counts.done ?? 0}`,
+    `Đã bỏ qua: ${counts.skipped ?? 0}`,
+  ].join("\n");
+}
+
+async function storeMessage(db, message, chatId, text, urls, photoId) {
+  const groupId = message.media_group_id ? String(message.media_group_id) : null;
+  const insert = db.prepare(`
+    INSERT INTO queue_items (
+      id, telegram_message_id, chat_id, media_group_id, text_content,
+      urls_json, photo_file_id, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+    ON CONFLICT(id) DO NOTHING
+  `).bind(
+    `tg_${chatId}_${message.message_id}`, message.message_id, chatId, groupId,
+    text, JSON.stringify(urls), photoId, new Date().toISOString(),
+  );
+  if (groupId === null) {
+    const result = await insert.run();
+    return result.meta.changes === 1;
+  }
+
+  // D1 batches run in one transaction, so concurrent items cannot both see an empty album.
+  const existing = db.prepare(
+    "SELECT 1 FROM queue_items WHERE media_group_id = ? LIMIT 1",
+  ).bind(groupId);
+  const [previous, result] = await db.batch([existing, insert]);
+  return previous.results.length === 0 && result.meta.changes === 1;
+}
+
+async function telegramWebhook(request, env) {
+  const secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
+  if (!await safeEqual(secret, env.TELEGRAM_WEBHOOK_SECRET)) {
+    return error(401, "unauthorized");
+  }
+  const update = await readJson(request);
+  if (!update || typeof update !== "object" || Array.isArray(update)) {
+    return error(400, "invalid_json");
+  }
+  const message = update.message || update.edited_message;
+  if (!message) return Response.json({ ok: true, ignored: true });
+  const chatId = String(message.chat?.id);
+  if (message.chat?.id == null || env.ALLOWED_CHAT_ID == null ||
+      chatId !== String(env.ALLOWED_CHAT_ID)) {
+    return Response.json({ ok: true, ignored: "unauthorized_chat" });
+  }
+
+  const command = message.text?.trim().split(/\s+/, 1)[0];
+  if (command === "/start" || command === "/status") {
+    const reply = command === "/start" ? START_MESSAGE : await statusMessage(env.DB);
+    try {
+      await sendMessage(env, chatId, reply);
+    } catch {
+      logError("telegram_command_reply_failed");
+      return error(502, "telegram_unavailable");
+    }
+    return Response.json({ ok: true });
+  }
+
+  const text = (message.text || message.caption || "").trim();
+  const urls = extractUrls(text);
+  const photoId = extractPhotoFileId(message);
+  if (!text && urls.length === 0 && !photoId) {
+    return Response.json({ ok: true, ignored: "empty" });
+  }
+  if (await storeMessage(env.DB, message, chatId, text, urls, photoId)) {
+    try {
+      await sendMessage(env, chatId, SAVED_MESSAGE);
+    } catch {
+      logError("telegram_queue_reply_failed");
+    }
+  }
+  return Response.json({ ok: true });
+}
+
+async function pendingQueue(db) {
+  const { results } = await db.prepare(
+    "SELECT * FROM queue_items WHERE status = 'pending' ORDER BY created_at ASC LIMIT 200",
+  ).all();
+  const items = results.map((row) => ({ ...row, urls: JSON.parse(row.urls_json) }));
+  return Response.json({ ok: true, count: items.length, items });
+}
+
+async function ackQueue(request, db) {
+  const { ids, status, note } = await readJson(request) ?? {};
+  if (!Array.isArray(ids) || ids.length === 0 ||
+      !ids.every((id) => typeof id === "string" && id.trim()) ||
+      !STATUSES.has(status) || (note !== undefined && typeof note !== "string")) {
+    return error(400, "invalid_ack");
+  }
+  await db.prepare(`
+    UPDATE queue_items SET status = ?, note = ?, processed_at = ?
+    WHERE id IN (SELECT value FROM json_each(?))
+  `).bind(status, note ?? null, new Date().toISOString(), JSON.stringify(ids)).run();
+  return Response.json({ ok: true, updated: ids.length });
+}
+
+async function downloadFile(env, fileId) {
+  try {
+    const file = await telegram(env, "getFile", { query: { file_id: fileId } });
+    const segments = file?.file_path?.split("/");
+    if (!segments?.every((segment) => segment && segment !== "." && segment !== "..")) {
+      throw new Error("Missing or invalid Telegram file path");
+    }
+    const path = segments.map(encodeURIComponent).join("/");
+    const upstream = await fetch(
+      `${TELEGRAM_API}/file/bot${env.TELEGRAM_BOT_TOKEN}/${path}`,
+      { redirect: "error" },
+    );
+    if (!upstream.ok) throw new Error("Telegram download failed");
+    return new Response(upstream.body, {
+      headers: {
+        "Content-Type": upstream.headers.get("Content-Type") || "application/octet-stream",
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch {
+    logError("telegram_file_download_failed");
+    return error(502, "telegram_file_unavailable");
+  }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const { pathname } = new URL(request.url);
+    const { method } = request;
+    try {
+      if (method === "GET" && pathname === "/health") {
+        return Response.json({ ok: true, service: SERVICE });
+      }
+      if (method === "POST" && pathname === "/webhook/telegram") {
+        return await telegramWebhook(request, env);
+      }
+      const pending = method === "GET" && pathname === "/api/queue/pending";
+      const ack = method === "POST" && pathname === "/api/queue/ack";
+      const file = method === "GET" && /^\/api\/telegram\/file\/([^/]+)$/.exec(pathname);
+      if (!pending && !ack && !file) return error(404, "not_found");
+
+      const token = /^Bearer ([^\s]+)$/i.exec(request.headers.get("Authorization") ?? "")?.[1];
+      if (!await safeEqual(token, env.STATION_API_KEY)) return error(401, "unauthorized");
+      if (pending) return await pendingQueue(env.DB);
+      if (ack) return await ackQueue(request, env.DB);
+      let fileId;
+      try {
+        fileId = decodeURIComponent(file[1]);
+      } catch {
+        return error(400, "invalid_file_id");
+      }
+      return await downloadFile(env, fileId);
+    } catch {
+      logError("request_failed");
+      return error(500, "internal_error");
+    }
+  },
+};
