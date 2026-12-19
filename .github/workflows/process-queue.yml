@@ -50,8 +50,8 @@ jobs:
               config[name.lower()] = value
           config.update(
               engine="gemini_api",
-              tier1_model="gemini-2.5-flash",
-              tier2_model="gemini-2.5-pro",
+              tier1_model="gemini-helium",
+              tier2_model="gemini-4-helium",
               auto_publish=True,
               git_auto_push=True,
               reader_url="https://ngcminh0702-source.github.io/so-tay-ai-thuc-chien/",

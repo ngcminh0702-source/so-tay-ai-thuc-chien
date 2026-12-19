@@ -6,8 +6,8 @@
   "admin_url": "https://ngcminh0702-source.github.io/so-tay-ai-thuc-chien/admin/",
   "reader_url": "https://ngcminh0702-source.github.io/so-tay-ai-thuc-chien/",
   "gemini_api_key": "",
-  "tier1_model": "gemini-2.5-flash",
-  "tier2_model": "gemini-2.5-pro",
+  "tier1_model": "gemini-helium",
+  "tier2_model": "gemini-4-helium",
   "engine": "auto",
   "git_auto_push": true,
   "auto_publish": true
