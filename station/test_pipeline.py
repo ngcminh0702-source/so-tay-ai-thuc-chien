@@ -160,6 +160,29 @@ class GeminiTests(unittest.TestCase):
         sleep.assert_called_once_with(3)
         self.assertIn("503", logs.output[0])
 
+    def test_search_503_retries_without_search_then_uses_flash_latest(self):
+        gemini = pipeline.Gemini("mock")
+        schema = pipeline.object_schema(title=pipeline.STRING)
+        model = "gemini-3-pro-preview"
+        with (
+            patch.object(gemini, "generate_text", side_effect=[
+                pipeline.RequestError("Gemini", 503),
+                pipeline.RequestError("Gemini", 503),
+                '{"title": "Bản nháp"}',
+            ]) as generate,
+            self.assertLogs(level="WARNING"),
+        ):
+            result = gemini.generate(model, "Phân tích", schema, search=True)
+
+        self.assertEqual(result, {"title": "Bản nháp"})
+        grounded, primary, fallback = (call.args for call in generate.call_args_list)
+        self.assertEqual(grounded[0], primary[0])
+        self.assertTrue(primary[0].endswith(f"/{model}:generateContent"))
+        self.assertEqual(grounded[1]["tools"], [{"google_search": {}}])
+        self.assertNotIn("tools", primary[1])
+        self.assertTrue(fallback[0].endswith("/gemini-flash-latest:generateContent"))
+        self.assertEqual(fallback[1], primary[1])
+
     def test_gemini_25_grounds_then_formats(self):
         gemini = pipeline.Gemini("mock")
         schema = pipeline.object_schema(title=pipeline.STRING)

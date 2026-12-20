@@ -582,9 +582,10 @@ class Gemini:
         return {"fileData": {"mimeType": mime, "fileUri": file["uri"]}}
 
     def generate(self, model, prompt, schema, *, media=(), effort=None, search=False):
-        endpoint = f"{GEMINI}/v1beta/models/{quote(model.removeprefix('models/'), safe='')}:generateContent"
+        model = model.removeprefix("models/")
+        endpoint = f"{GEMINI}/v1beta/models/{quote(model, safe='')}:generateContent"
         generation = {"responseMimeType": "application/json", "responseJsonSchema": schema}
-        is_gemini_25 = model.removeprefix("models/").startswith("gemini-2.5-")
+        is_gemini_25 = model.startswith("gemini-2.5-")
         if effort is not None and is_gemini_25:
             generation["thinkingConfig"] = {"thinkingBudget": effort}
         body = {"contents": [{"parts": [{"text": prompt}, *media]}], "generationConfig": generation}
@@ -604,10 +605,17 @@ class Gemini:
             try:
                 return json_object(self.generate_text(endpoint, body_with_search))
             except RequestError as exc:
-                if exc.status != 429:
+                if exc.status not in {429, 503}:
                     raise
-                logging.warning("Gemini Google Search chạm hạn mức miễn phí (429); tự động chuyển sang kiểm chứng bằng GitHub API và ngữ cảnh thực tế.")
-        return json_object(self.generate_text(endpoint, body))
+                logging.warning("Gemini Google Search gặp lỗi HTTP %s, thử lại không dùng Search.", exc.status)
+        try:
+            return json_object(self.generate_text(endpoint, body))
+        except RequestError as exc:
+            if exc.status != 503 or model == "gemini-flash-latest":
+                raise
+            logging.warning("Gemini %s gặp lỗi HTTP 503, thử lại với gemini-flash-latest.", model)
+        fallback_endpoint = f"{GEMINI}/v1beta/models/gemini-flash-latest:generateContent"
+        return json_object(self.generate_text(fallback_endpoint, body))
 
     def generate_text(self, endpoint, body):
         for retry_delay in (3, 8, None):
@@ -859,6 +867,7 @@ def process_bundle(config, worker, gemini, bundle, radar, contracts, folder, dry
     if blocked_urls:
         return "need_screenshot", True, blocked_urls
     extracted = tier1(config, gemini, bundle, images, videos, metadata, folder)
+    logging.info("Tầng 1 hoàn tất trích xuất.")
     if extracted["is_spam_or_clickbait"]:
         status, new = apply_decision(data_dir, bundle, early_skip(extracted, bundle),
                                      stage="tier1", dry_run=dry_run)
@@ -867,6 +876,7 @@ def process_bundle(config, worker, gemini, bundle, radar, contracts, folder, dry
         urls.extend(url.rstrip(".,);!?}'") for url in URL.findall(extracted["extracted_text"]))
         facts = verify_repos(extract_repos(urls, extracted["github_repos"]))
         decision = tier2(config, gemini, extracted, facts, radar, contracts, bundle, folder)
+        logging.info("Tầng 2 hoàn tất đánh giá.")
         status, new = apply_decision(data_dir, bundle, decision, facts=facts, dry_run=dry_run,
                                      auto_publish=config.get("auto_publish", True))
     return status, new, None
