@@ -1,4 +1,56 @@
 {
-  "updated_at": "2026-12-19T18:26:49.336Z",
-  "items": []
+  "updated_at": "2026-12-20T05:27:16+00:00",
+  "items": [
+    {
+      "id": "skip-queue-86933b1b9e77d5ee45aec43f5d9cd74098a99d765fc391e55b69c6124f3ee0c2",
+      "title": "7 repo GitHub miễn phí thay thế phần mềm làm video trả phí (chưa trích xuất được danh sách)",
+      "source_url": "https://www.facebook.com/share/v/154dN4SdXpH/?mibextid=wwXIfr",
+      "reason": "Không tải được video gốc từ Facebook nên không thể trích xuất danh sách 7 kho lưu trữ GitHub, quy trình sử dụng hay kiểm chứng bất kỳ tuyên bố nào. Theo nguyên tắc lọc rác của Radar (thiếu quy trình và dữ liệu cụ thể), mục này được chuyển vào Skip Log để tránh đưa nội dung rỗng vào sổ tay; chỉ khôi phục khi bổ sung được danh sách repo cụ thể.",
+      "stage": "tier2",
+      "radar_score": 3,
+      "suggested_chapter_id": "ch-5",
+      "original_draft": {
+        "id": "entry-queue-86933b1b9e77d5ee45aec43f5d9cd74098a99d765fc391e55b69c6124f3ee0c2",
+        "title": "7 repo GitHub miễn phí thay thế phần mềm làm video trả phí (chưa trích xuất được danh sách)",
+        "status": "tham_khao",
+        "tags": [
+          "github",
+          "video",
+          "open-source",
+          "tiktok",
+          "chua-kiem-chung"
+        ],
+        "summary": "Bài đăng video trên Facebook của trang Kỹ sư 4.0 (thời lượng khoảng 99 giây) giới thiệu 7 kho lưu trữ GitHub miễn phí thay thế phần mềm làm video thu phí hàng tháng. Hiện chưa thể xác định tên và tính năng cụ thể của 7 kho này do không tải được video.",
+        "problem": "Hướng tới nhu cầu tìm giải pháp mã nguồn mở miễn phí để giảm chi phí thuê bao phần mềm dựng video hàng tháng khi sản xuất nội dung mạng xã hội hoặc clip ngắn tự động.",
+        "workflow_steps": [
+          "Mở trực tiếp đường dẫn video gốc trên Facebook để ghi lại tên và URL của 7 kho lưu trữ GitHub được đề cập.",
+          "Tra cứu từng kho trên GitHub để xác minh nguồn chính thức, giấy phép mã nguồn mở, số sao, hướng dẫn cài đặt và mức độ cập nhật thực tế.",
+          "Khi đánh giá độ sống của kho, cần kiểm tra cả commit, issue và release thay vì chỉ dựa vào ngày push (pushed_at).",
+          "Thử nghiệm riêng các công cụ phù hợp với quy trình dựng clip tin luật ATTP hoặc tự động hóa highlight bóng đá trước khi cập nhật lại vào sổ tay."
+        ],
+        "radar_fit": {
+          "score": 3,
+          "reason": "Về mặt chủ đề, công cụ làm video miễn phí có thể hỗ trợ mảng sản xuất nội dung mạng xã hội từ Ban_tin_ATTP và kênh TikTok highlight bóng đá. Tuy nhiên hiện tại không có danh sách repo cụ thể lẫn quy trình áp dụng do không tải được video, nên rơi vào nhóm cần đẩy Skip Log (1-4 điểm)."
+        },
+        "trust_check": {
+          "verdict": "Chưa kiểm chứng - Thiếu bằng chứng",
+          "notes": "Không tải được video gốc nên không trích xuất được nội dung chi tiết, không có URL GitHub nào trong dữ liệu nguồn và github_api trả về rỗng. Do đó chưa thể kiểm chứng sự tồn tại, tính năng, chi phí ẩn, giấy phép hay độ sống của 7 kho lưu trữ được nêu trong tiêu đề. Các chỉ số 182K lượt xem và 2.5K lượt tương tác chỉ phản ánh mức độ phổ biến trên Facebook, không phải bằng chứng kỹ thuật. Chưa đủ cơ sở để kết luận bài đăng là spam hay câu view, nhưng không đủ dữ liệu để đưa vào bản thảo. Lưu ý khi kiểm tra repo sau này: ngày push (pushed_at) chỉ phản ánh thời điểm đẩy dữ liệu lên kho, không đủ để khẳng định phần mềm còn hoạt động tốt hoặc được bảo trì nghiêm túc."
+        },
+        "repo_info": null,
+        "sources": [
+          {
+            "label": "Bài đăng video Facebook - Kỹ sư 4.0 (liên kết chia sẻ)",
+            "url": "https://www.facebook.com/share/v/154dN4SdXpH/?mibextid=wwXIfr"
+          },
+          {
+            "label": "Trang video Facebook Watch",
+            "url": "https://m.facebook.com/watch/?v=1660741072321983&_rdr"
+          }
+        ],
+        "created_at": "2026-12-20T05:27:16+00:00",
+        "updated_at": "2026-12-20T05:27:16+00:00"
+      },
+      "skipped_at": "2026-12-20T05:27:16+00:00"
+    }
+  ]
 }
