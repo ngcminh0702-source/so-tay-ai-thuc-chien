@@ -26,6 +26,7 @@ ROOT = STATION.parent
 GEMINI = "https://generativelanguage.googleapis.com"
 SCREENSHOT_NOTE = "Không tải được video tự động, cần gửi video hoặc ảnh chụp màn hình"
 MAX_VIDEO_BYTES = 80 * 1024 * 1024
+MAX_GEMINI_VIDEO_BYTES = 3 * 1024 * 1024
 FACEBOOK_DOMAINS = ("facebook.com", "fb.watch", "fb.com")
 BROWSER_HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -647,15 +648,16 @@ def inline_image(path):
 def video_frames(videos):
     frames = []
     for video in videos:
-        pattern = video.with_name(video.stem + "-frame-%02d.png")
+        pattern = video.with_name(video.stem + "-frame-%02d.jpg")
         result = run_tool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y",
                                      "-i", str(video), "-vf", "fps=1/30:start_time=0,scale=720:-2",
-                                     "-frames:v", "12", str(pattern)])
-        captured = sorted(video.parent.glob(video.stem + "-frame-*.png"))
+                                     "-frames:v", "10", "-q:v", "2", str(pattern)])
+        captured = sorted(video.parent.glob(video.stem + "-frame-*.jpg"))
         if not result.returncode and not captured:
-            first = video.with_name(video.stem + "-frame-01.png")
+            first = video.with_name(video.stem + "-frame-01.jpg")
             result = run_tool("ffmpeg", ["-loglevel", "error", "-nostdin", "-y",
-                                         "-i", str(video), "-frames:v", "1", str(first)])
+                                         "-i", str(video), "-vf", "scale=720:-2",
+                                         "-frames:v", "1", "-q:v", "2", str(first)])
             captured = [first] if first.is_file() else []
         if result.returncode or not captured:
             raise StationError("ffmpeg: không trích được khung hình")
@@ -697,10 +699,27 @@ def tier1(config, gemini, bundle, images, videos, metadata, folder):
         isinstance(item.get("duration"), (int, float)) and item["duration"] > 180 for item in metadata
     )
     if gemini:
-        media = [inline_image(path) for path in images]
-        media.extend(gemini.upload(path) for path in videos)
-        result = gemini.generate(config["tier1_model"], prompt, TIER1_SCHEMA,
-                                 media=media, effort=4096 if deep else 512)
+        image_parts = [inline_image(path) for path in images]
+        media = image_parts.copy()
+        uploaded_video = False
+        for video in videos:
+            if video.stat().st_size <= MAX_GEMINI_VIDEO_BYTES:
+                media.append(gemini.upload(video))
+                uploaded_video = True
+            else:
+                logging.info("Gemini Tầng 1: video %s vượt 3 MB, gửi khung hình JPEG.", video.name)
+                media.extend(inline_image(frame) for frame in video_frames([video]))
+        effort = 4096 if deep else 512
+        try:
+            result = gemini.generate(config["tier1_model"], prompt, TIER1_SCHEMA,
+                                     media=media, effort=effort)
+        except RequestError as exc:
+            if not uploaded_video or exc.status not in {500, 502, 503, 504}:
+                raise
+            logging.info("Gemini Tầng 1: lỗi HTTP %s, thử lại bằng khung hình JPEG.", exc.status)
+            frame_parts = [inline_image(frame) for frame in video_frames(videos)]
+            result = gemini.generate(config["tier1_model"], prompt, TIER1_SCHEMA,
+                                     media=[*image_parts, *frame_parts], effort=effort)
     else:
         result = codex(prompt, folder, [*images, *video_frames(videos)],
                        effort="high" if deep else "medium")

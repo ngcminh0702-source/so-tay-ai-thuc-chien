@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 if __package__:
     from . import pipeline
@@ -141,6 +141,51 @@ class ExtractionTests(unittest.TestCase):
 
 
 class GeminiTests(unittest.TestCase):
+    def test_tier1_uses_frames_for_large_video_and_retries_uploaded_video_on_503(self):
+        gemini = pipeline.Gemini("mock")
+        config = {"tier1_model": "gemini-2.5-flash"}
+        bundle = {"text_content": "", "urls": []}
+        response = {
+            "is_spam_or_clickbait": False, "spam_reason": "", "title": "Video",
+            "summary": "", "extracted_text": "", "github_repos": [], "urls": [],
+            "needs_deeper_thinking": False,
+        }
+        uploaded = {"fileData": {"mimeType": "video/mp4", "fileUri": "mock"}}
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            large = folder / "large.mp4"
+            small = folder / "small.mp4"
+            with large.open("wb") as video:
+                video.truncate(3 * 1024 * 1024 + 1)
+            with small.open("wb") as video:
+                video.truncate(3 * 1024 * 1024)
+            photo, large_frame, small_frame = (
+                folder / name for name in ("photo.jpg", "large-frame.jpg", "small-frame.jpg")
+            )
+            for image in (photo, large_frame, small_frame):
+                image.write_bytes(image.name.encode())
+
+            with (
+                patch.object(pipeline, "video_frames", side_effect=[
+                    [large_frame], [large_frame, small_frame],
+                ]) as frames,
+                patch.object(gemini, "upload", return_value=uploaded) as upload,
+                patch.object(gemini, "generate", side_effect=[
+                    pipeline.RequestError("Gemini", 503), response,
+                ]) as generate,
+            ):
+                videos = [large, small]
+                result = pipeline.tier1(config, gemini, bundle, [photo], videos, [], folder)
+
+            self.assertEqual(result, response)
+            upload.assert_called_once_with(small)
+            self.assertEqual(frames.call_args_list, [call([large]), call(videos)])
+            self.assertEqual([request.kwargs["media"] for request in generate.call_args_list], [
+                [pipeline.inline_image(photo), pipeline.inline_image(large_frame), uploaded],
+                [pipeline.inline_image(photo), pipeline.inline_image(large_frame),
+                 pipeline.inline_image(small_frame)],
+            ])
+
     def test_generate_text_retries_http_503(self):
         gemini = pipeline.Gemini("mock")
         endpoint = "https://example.com/generate"
