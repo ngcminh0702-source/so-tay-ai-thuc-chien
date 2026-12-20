@@ -5,6 +5,7 @@ import base64
 from contextlib import contextmanager, suppress
 from datetime import datetime
 import hashlib
+from http.client import HTTPException
 import json
 import logging
 import mimetypes
@@ -16,14 +17,22 @@ import subprocess
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 STATION = Path(__file__).resolve().parent
 ROOT = STATION.parent
 GEMINI = "https://generativelanguage.googleapis.com"
-SCREENSHOT_NOTE = "Facebook chặn tải tự động, cần ảnh chụp màn hình bài viết + comment"
+SCREENSHOT_NOTE = "Không tải được video tự động, cần gửi video hoặc ảnh chụp màn hình"
+MAX_VIDEO_BYTES = 80 * 1024 * 1024
+FACEBOOK_DOMAINS = ("facebook.com", "fb.watch", "fb.com")
+BROWSER_HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"),
+    "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8",
+}
+VIDEO_FORMATS = "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b[height<=720]/b"
 DATA_FILES = ("data/chapters.json", "data/drafts.json", "data/skip_log.json")
 READER_URL = "https://ngcminh0702-source.github.io/so-tay-ai-thuc-chien/"
 CHAPTERS = {f"ch-{n}" for n in range(1, 7)}
@@ -32,10 +41,7 @@ REPO_NAME = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+")
 NON_REPO_PATHS = {"apps", "collections", "events", "features", "marketplace",
                   "orgs", "search", "settings", "sponsors", "topics", "users"}
 URL = re.compile(r"""https?://[^\s<>"\]]+""", re.I)
-LOGIN_WALL = re.compile(
-    r"log(?:ged)?[ -]?in|sign[ -]?in|private|cookies?|http(?: error)?\s*(?:400|403)\b",
-    re.I,
-)
+RUN_TOKEN = re.compile(r"(?<!\S)/run(?!\S)")
 
 
 class StationError(Exception):
@@ -53,7 +59,19 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+class MediaRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not https_url(newurl):
+            return None
+        if host_is(req.full_url, *FACEBOOK_DOMAINS) and not host_is(newurl, *FACEBOOK_DOMAINS):
+            return None
+        if req.get_method() == "HEAD":
+            return Request(newurl, headers=BROWSER_HEADERS, method="HEAD")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 OPENER = build_opener(NoRedirect())
+MEDIA_OPENER = build_opener(MediaRedirect())
 
 
 def now():
@@ -81,19 +99,25 @@ def write_json(path, value):
             temporary.unlink(missing_ok=True)
 
 
-def request(url, *, service, headers=None, body=None, raw=None, timeout=60):
+def request(url, *, service, headers=None, body=None, raw=None, timeout=60, max_bytes=None):
     headers = {"User-Agent": "so-tay-ai-processing-station/1.0", **(headers or {})}
     if body is not None:
         headers["Content-Type"] = "application/json"
         raw = json_bytes(body)
     try:
-        with OPENER.open(Request(url, data=raw, headers=headers), timeout=timeout) as response:
-            return response.read(), response.headers
+        opener = OPENER if max_bytes is None else MEDIA_OPENER
+        with opener.open(Request(url, data=raw, headers=headers), timeout=timeout) as response:
+            if max_bytes is None:
+                return response.read(), response.headers
+            data = response.read(max_bytes + 1)
+            if len(data) > max_bytes:
+                raise StationError(f"{service}: tệp vượt giới hạn dung lượng")
+            return data, response.headers
     except HTTPError as error:
         status = error.code
         error.close()
         raise RequestError(service, status) from None
-    except (URLError, OSError) as error:
+    except (URLError, OSError, HTTPException) as error:
         raise RequestError(service, type(error).__name__) from None
 
 
@@ -185,11 +209,31 @@ def host_is(url, *domains):
     return any(host == domain or host.endswith("." + domain) for domain in domains)
 
 
-def needs_screenshot(url, error, bundle):
-    return (host_is(url, "facebook.com", "fb.watch", "fb.com")
-            and not bundle["photo_file_ids"]
-            and len(URL.sub("", bundle["text_content"]).strip()) < 120
-            and bool(LOGIN_WALL.search(error)))
+def https_url(url):
+    return public_url(url) and urlsplit(url).scheme == "https"
+
+
+def resolve_facebook_video(url):
+    if (not host_is(url, *FACEBOOK_DOMAINS)
+            or not re.match(r"^/share/[vr]/", urlsplit(url).path)):
+        return url
+    for method in ("HEAD", "GET"):
+        try:
+            with MEDIA_OPENER.open(Request(url, headers=BROWSER_HEADERS, method=method),
+                                   timeout=10) as response:
+                target = response.geturl()
+                path = urlsplit(target).path
+                if (host_is(target, *FACEBOOK_DOMAINS) and https_url(target)
+                        and re.search(r"(?:^/(?:watch|reels?)(?:/|$)|/videos?(?:/|$))", path)):
+                    return target
+        except HTTPError as error:
+            status = error.code
+            error.close()
+            if status not in {405, 501}:
+                break
+        except (URLError, OSError, ValueError):
+            break
+    return url
 
 
 def repo_from_url(url):
@@ -298,6 +342,80 @@ def video_mime(data, headers):
     return None
 
 
+def download_tiktok_tikwm(url, folder, index, images, videos, metadata):
+    try:
+        response = request_json(
+            "https://www.tikwm.com/api/", service="TikWM",
+            raw=urlencode({"url": url, "hd": 1}).encode("ascii"),
+            headers={**BROWSER_HEADERS, "Content-Type": "application/x-www-form-urlencoded"},
+        )
+    except StationError as error:
+        logging.warning("%s", error)
+        return False
+    data = response.get("data") if isinstance(response, dict) and response.get("code") == 0 else None
+    if not isinstance(data, dict):
+        logging.warning("TikWM: API không trả về nội dung.")
+        return False
+
+    play_urls = list(dict.fromkeys(data[key] for key in ("play", "hdplay", "wmplay")
+                                   if https_url(data.get(key))))
+    downloaded = False
+    for play_url in play_urls:
+        try:
+            content, headers = request(play_url, service="TikWM video", headers=BROWSER_HEADERS,
+                                       max_bytes=MAX_VIDEO_BYTES)
+            if not video_mime(content, headers):
+                raise StationError("TikWM: tệp video không hợp lệ")
+        except (StationError, ValueError) as error:
+            logging.warning("TikWM: không tải được tệp video (%s).", type(error).__name__)
+            continue
+        path = folder / f"tiktok-{index}.mp4"
+        path.write_bytes(content)
+        videos.append(path)
+        downloaded = True
+        break
+
+    slides = data.get("images")
+    if not play_urls and isinstance(slides, list):
+        for slide, image_url in enumerate((item for item in slides if https_url(item)), start=1):
+            if slide > 8:
+                break
+            try:
+                content, headers = request(image_url, service="TikWM ảnh", headers=BROWSER_HEADERS,
+                                           max_bytes=MAX_VIDEO_BYTES)
+                suffix = mimetypes.guess_extension(image_mime(content, headers)) or ".img"
+            except (StationError, ValueError) as error:
+                logging.warning("TikWM: không tải được ảnh %d (%s).", slide, type(error).__name__)
+                continue
+            path = folder / f"tiktok-{index}-photo-{slide}{suffix}"
+            path.write_bytes(content)
+            images.append(path)
+            downloaded = True
+
+    if downloaded:
+        info = {"webpage_url": url}
+        if isinstance(data.get("title"), str):
+            info["title"] = data["title"]
+        author = data.get("author")
+        if isinstance(author, dict) and isinstance(author.get("nickname"), str):
+            info["author"] = author["nickname"]
+        metadata.append(info)
+    return downloaded
+
+
+def yt_dlp_error(stderr):
+    lines = [line.strip() for line in stderr.splitlines() if line.strip()]
+    summary = next((line for line in reversed(lines) if line.startswith("ERROR:")),
+                   lines[-1] if lines else "không có thông báo lỗi")
+    summary = URL.sub("[URL]", summary)
+    summary = re.sub(
+        r"(?i)\b(?:authorization|set-cookie|cookie|[\w.-]*(?:token|secret|password|api[_-]?key))"
+        r"\s*[:=].*$|\b(?:bearer|basic)\s+\S+|\b(?:gh[pousr]_|github_pat_)[\w]+",
+        "[ẩn]", summary,
+    )
+    return "".join(char for char in summary if char.isprintable())[:350]
+
+
 def download_media(worker, bundle, folder):
     images, videos, metadata, unavailable = [], [], [], []
     for index, file_id in enumerate(bundle["photo_file_ids"], start=1):
@@ -315,39 +433,54 @@ def download_media(worker, bundle, folder):
         images.append(path)
 
     for index, url in enumerate(bundle["urls"], start=1):
-        if not host_is(url, "facebook.com", "fb.watch", "fb.com", "tiktok.com",
+        if not host_is(url, *FACEBOOK_DOMAINS, "tiktok.com",
                        "youtube.com", "youtu.be"):
             continue
         stem = f"video-{index}"
         args = ["--ignore-config", "--no-playlist", "--write-info-json",
                 "-o", str(folder / (stem + ".%(ext)s"))]
-        formats = "best[ext=mp4][height<=720]/best[height<=720]"
-        download_args = ["--max-filesize", "80M"]
+        download_args = ["--max-filesize", "80M", "--merge-output-format", "mp4",
+                         "--user-agent", BROWSER_HEADERS["User-Agent"],
+                         "--add-header", "Accept-Language:" + BROWSER_HEADERS["Accept-Language"]]
         if ffmpeg := shutil.which("ffmpeg"):
-            formats = "bv[ext=mp4][height<=720]+ba[ext=m4a]/" + formats
-            download_args.extend(["--ffmpeg-location", ffmpeg, "--merge-output-format", "mp4"])
-        result = run_tool("yt-dlp", [*args, *download_args, "-f", formats, "--", url])
-        if result.returncode and needs_screenshot(url, result.stderr + result.stdout, bundle):
-            return images, videos, metadata, url
+            download_args.extend(["--ffmpeg-location", ffmpeg])
+        target = resolve_facebook_video(url)
+        result = None
+        try:
+            result = run_tool("yt-dlp", [*args, *download_args, "-f", VIDEO_FORMATS, "--", target])
+            if result.returncode:
+                logging.warning("yt-dlp (link %d, mã thoát %d): %s",
+                                index, result.returncode, yt_dlp_error(result.stderr))
+        except StationError as error:
+            logging.warning("%s", error)
 
-        info_path = folder / (stem + ".info.json")
-        if result.returncode and not info_path.is_file():
-            run_tool("yt-dlp", [*args, "--skip-download", "--", url])
-        if info_path.is_file():
-            info = read_json(info_path)
-            metadata.append({key: info[key] for key in ("title", "description", "duration", "webpage_url")
-                             if key in info})
-        found = [path for path in folder.glob(stem + ".*")
-                 if path.is_file() and (mimetypes.guess_type(path)[0] or "").startswith("video/")
-                 and 0 < path.stat().st_size <= 80 * 1024 * 1024]
+        found = []
+        if result is not None and result.returncode == 0:
+            found = [path for path in folder.glob(stem + ".*")
+                     if path.stem == stem and path.is_file()
+                     and (mimetypes.guess_type(path)[0] or "").startswith("video/")
+                     and 0 < path.stat().st_size <= MAX_VIDEO_BYTES]
         videos.extend(found)
         if not found:
+            if host_is(url, "tiktok.com") and download_tiktok_tikwm(
+                url, folder, index, images, videos, metadata,
+            ):
+                continue
             unavailable.append(url)
             metadata.append({"url": url, "media_status": "Không tải được video"})
-    if unavailable and not (images or videos or any("title" in item for item in metadata)
-                            or len(URL.sub("", bundle["text_content"]).strip()) >= 120):
-        raise StationError("Không tải được video và thiếu nội dung để phân tích")
-    return images, videos, metadata, None
+        info_path = folder / (stem + ".info.json")
+        if info_path.is_file():
+            try:
+                info = read_json(info_path)
+            except (ValueError, OSError):
+                logging.warning("yt-dlp (link %d): metadata không đọc được.", index)
+                continue
+            if isinstance(info, dict):
+                metadata.append({key: info[key] for key in ("title", "description", "duration", "webpage_url")
+                                 if key in info})
+    text = RUN_TOKEN.sub("", URL.sub("", bundle["text_content"])).strip()
+    blocked_urls = unavailable if not images and not videos and len(text) < 120 else []
+    return images, videos, metadata, blocked_urls
 
 
 def json_object(text):
@@ -712,9 +845,9 @@ def process_bundle(config, worker, gemini, bundle, radar, contracts, folder, dry
                                read_json(data_dir / "chapters.json"), bundle)
     if existing:
         return existing, False, None
-    images, videos, metadata, blocked_url = download_media(worker, bundle, folder)
-    if blocked_url:
-        return "need_screenshot", True, blocked_url
+    images, videos, metadata, blocked_urls = download_media(worker, bundle, folder)
+    if blocked_urls:
+        return "need_screenshot", True, blocked_urls
     extracted = tier1(config, gemini, bundle, images, videos, metadata, folder)
     if extracted["is_spam_or_clickbait"]:
         status, new = apply_decision(data_dir, bundle, early_skip(extracted, bundle),
@@ -803,6 +936,21 @@ def load_config(path, dry_run):
     return config
 
 
+def screenshot_message(urls):
+    helpers = []
+    if any(host_is(url, *FACEBOOK_DOMAINS) for url in urls):
+        helpers.append("Facebook: https://fdown.vn/")
+    if any(host_is(url, "tiktok.com") for url in urls):
+        helpers.append("TikTok: https://snaptik.vn/")
+    guidance = "Gửi file MP4 trực tiếp cho @so_tay_AI_bot"
+    if helpers:
+        guidance = "Tải MP4 bằng link hỗ trợ (" + ", ".join(helpers) + "), rồi gửi file trực tiếp cho @so_tay_AI_bot"
+    return "\n".join([
+        "⚠️ Không tải được video tự động trên mây từ các link sau:", *urls,
+        guidance + ", hoặc gửi ảnh chụp màn hình, hoặc chạy Xu_Ly_Sach_AI.bat trên máy Windows.",
+    ])
+
+
 def run(config, args, tmp_dir):
     worker = Worker(config)
     bundles = group_queue(worker.pending())[:args.limit]
@@ -831,14 +979,14 @@ def run(config, args, tmp_dir):
             folder.mkdir(exist_ok=True)
             try:
                 with tempfile.TemporaryDirectory(dir=folder) as work:
-                    status, new, blocked_url = process_bundle(config, worker, gemini, bundle,
-                                                              radar, contracts, Path(work), args.dry_run)
+                    status, new, blocked_urls = process_bundle(config, worker, gemini, bundle,
+                                                               radar, contracts, Path(work), args.dry_run)
             finally:
                 with suppress(OSError):
                     folder.rmdir()
             if not args.dry_run:
-                if blocked_url:
-                    send_telegram(config, f"{SCREENSHOT_NOTE}.\n{blocked_url}\nGửi ảnh vào bot để xử lý.")
+                if blocked_urls:
+                    send_telegram(config, screenshot_message(blocked_urls))
                     worker.ack(bundle, status, SCREENSHOT_NOTE)
                 else:
                     acknowledgments.append((bundle, status))

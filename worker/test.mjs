@@ -235,6 +235,43 @@ test("/run dispatches the workflow on main and confirms a GitHub 204", async (t)
   }]);
 });
 
+test("URL followed by /run is queued before dispatch and deduplicated on retry", async (t) => {
+  const { env, webhook, calls, rows, replies } = setup(t, { githubStatus: 204 });
+  env.GITHUB_DISPATCH_TOKEN = "test-dispatch-token";
+  const link = "https://www.tiktok.com/@example/video/123";
+  const fetch = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    if (new URL(input).origin === "https://api.github.com") {
+      assert.equal(rows()[0].text_content, link);
+      assert.deepEqual(JSON.parse(rows()[0].urls_json), [link]);
+    }
+    return fetch(input, options);
+  });
+  const update = { message: { message_id: 1, chat, text: `${link}\n/run` } };
+  assert.equal((await webhook(update)).status, 200);
+  assert.equal((await webhook(update)).status, 200);
+  assert.equal(rows().length, 1);
+  assert.equal(rows()[0].status, "pending");
+  const [dispatch] = calls.filter(({ url }) => url.origin === "https://api.github.com");
+  assert.equal(calls.length, 2);
+  assert.match(dispatch.url.pathname, /\/actions\/workflows\/process-queue\.yml\/dispatches$/);
+  assert.equal(dispatch.options.method, "POST");
+  assert.deepEqual(JSON.parse(dispatch.options.body), { ref: "main" });
+  assert.equal(replies()[0].text, "✅ Đã lưu vào hàng đợi và 🚀 đang kích hoạt xử lý trên mây...");
+});
+
+test("an attachment caption can trigger /run after a previous album item", async (t) => {
+  const { env, webhook, calls, rows, replies } = setup(t, { githubStatus: 204 });
+  env.GITHUB_DISPATCH_TOKEN = "test-dispatch-token";
+  const album = { chat, media_group_id: "album-run" };
+  await webhook({ message: { ...album, message_id: 1, photo: [{ file_id: "photo" }] } });
+  await webhook({ message: { ...album, message_id: 2, caption: "Clip /run", video: { file_id: "video" } } });
+  assert.equal(rows()[1].photo_file_id, "video");
+  assert.equal(rows()[1].text_content, "Clip");
+  assert.equal(calls.filter(({ url }) => url.origin === "https://api.github.com").length, 1);
+  assert.equal(replies()[1].text, "✅ Đã lưu vào hàng đợi và 🚀 đang kích hoạt xử lý trên mây...");
+});
+
 test("/run reports missing configuration without calling GitHub", async (t) => {
   const { webhook, calls, rows, replies } = setup(t);
   const response = await webhook({ message: { message_id: 1, chat, text: "/run" } });

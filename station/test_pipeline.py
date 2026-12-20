@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -34,18 +35,6 @@ class QueueTests(unittest.TestCase):
             {"ids": ["single2"], "text_content": "Mục hai", "urls": [], "photo_file_ids": []},
         ])
 
-    def test_facebook_wall_requests_screenshot_only_with_thin_context(self):
-        url = "https://www.facebook.com/video/123"
-        error = "ERROR: HTTP Error 403: login required"
-        without_photo = pipeline.group_queue([row("a", text=url, urls=[url])])[0]
-        with_photo = pipeline.group_queue([row("b", text=url, urls=[url], photo="photo")])[0]
-        rich_context = {**without_photo, "text_content": "Bài đăng " * 20}
-        self.assertTrue(pipeline.needs_screenshot(url, error, without_photo))
-        self.assertFalse(pipeline.needs_screenshot(url, error, with_photo))
-        self.assertFalse(pipeline.needs_screenshot(url, error, rich_context))
-        self.assertFalse(pipeline.needs_screenshot(url, "Connection timed out", without_photo))
-        self.assertFalse(pipeline.needs_screenshot("https://example.com/facebook.com", error, without_photo))
-
     def test_facebook_download_routes_to_alert_or_proceeds_with_photo(self):
         url = "https://fb.watch/abc"
         without_photo = pipeline.group_queue([row("a", text=url, urls=[url])])[0]
@@ -58,11 +47,75 @@ class QueueTests(unittest.TestCase):
                 tool.return_value.stdout = ""
                 with patch.object(pipeline.Worker, "photo", return_value=(b"\xff\xd8\xff", {})):
                     worker = pipeline.Worker({"worker_url": "https://example.com", "station_api_key": "mock"})
-                    self.assertEqual(pipeline.download_media(worker, without_photo, folder)[3], url)
+                    self.assertEqual(pipeline.download_media(worker, without_photo, folder)[3], [url])
                     images, _, _, blocked = pipeline.download_media(worker, with_photo, folder)
-                    self.assertIsNone(blocked)
+                    self.assertEqual(blocked, [])
                     self.assertEqual(len(images), 1)
                     self.assertTrue(images[0].is_file())
+
+    def test_facebook_share_passes_canonical_reel_to_yt_dlp(self):
+        url = "https://www.facebook.com/share/r/abc/"
+        canonical = "https://www.facebook.com/reel/123/"
+        bundle = pipeline.group_queue([row("a", text=url, urls=[url])])[0]
+        with (tempfile.TemporaryDirectory() as work,
+              patch.object(pipeline.MEDIA_OPENER, "open") as open_url,
+              patch.object(pipeline, "run_tool", return_value=failed_download()) as tool):
+            open_url.return_value.__enter__.return_value.geturl.return_value = canonical
+            pipeline.download_media(None, bundle, Path(work))
+        request = open_url.call_args.args[0]
+        self.assertEqual(request.full_url, url)
+        self.assertEqual(request.get_method(), "HEAD")
+        self.assertEqual(request.get_header("Accept-language"), "vi-VN,vi;q=0.9,en;q=0.8")
+        self.assertEqual(tool.call_args.args[1][-1], canonical)
+
+
+def failed_download():
+    return SimpleNamespace(returncode=1, stderr="ERROR: Unable to extract video data", stdout="")
+
+
+class TikwmTests(unittest.TestCase):
+    def test_falls_back_to_tikwm_video_with_metadata(self):
+        url = "https://vt.tiktok.com/abc/"
+        play_url = "https://www.tikwm.com/video/example.mp4"
+        bundle = pipeline.group_queue([row("a", text=url, urls=[url])])[0]
+        video = b"\x00\x00\x00\x18ftypisom"
+        response = json.dumps({"code": 0, "data": {
+            "play": "http://example.com/video.mp4",
+            "hdplay": play_url, "title": "Video tiếng Việt", "author": {"nickname": "Tác giả"},
+        }}).encode("utf-8")
+        with (tempfile.TemporaryDirectory() as work,
+              patch.object(pipeline, "run_tool", return_value=failed_download()) as tool,
+              patch.object(pipeline, "request", side_effect=[(response, {}), (video, {})]) as request):
+            images, videos, metadata, blocked = pipeline.download_media(None, bundle, Path(work))
+            self.assertEqual([path.name for path in videos], ["tiktok-1.mp4"])
+            self.assertEqual(videos[0].read_bytes(), video)
+        self.assertEqual(images, [])
+        self.assertEqual(blocked, [])
+        self.assertEqual(metadata, [{"webpage_url": url, "title": "Video tiếng Việt", "author": "Tác giả"}])
+        self.assertEqual(tool.call_args.args[0], "yt-dlp")
+        api, media = request.call_args_list
+        self.assertEqual(api.args[0], "https://www.tikwm.com/api/")
+        self.assertEqual(api.kwargs["raw"], b"url=https%3A%2F%2Fvt.tiktok.com%2Fabc%2F&hd=1")
+        self.assertEqual(api.kwargs["headers"]["Content-Type"], "application/x-www-form-urlencoded")
+        self.assertEqual(media.args[0], play_url)
+        self.assertEqual(media.kwargs["max_bytes"], 80 * 1024 * 1024)
+
+    def test_falls_back_to_at_most_eight_tikwm_slides(self):
+        url = "https://vm.tiktok.com/slides/"
+        bundle = pipeline.group_queue([row("a", text=url, urls=[url])])[0]
+        slides = [f"https://www.tikwm.com/image/{index}.jpg" for index in range(10)]
+        response = json.dumps({"code": 0, "data": {"images": slides, "title": "Bộ ảnh"}}).encode()
+        jpeg = b"\xff\xd8\xff"
+        with (tempfile.TemporaryDirectory() as work,
+              patch.object(pipeline, "run_tool", return_value=failed_download()),
+              patch.object(pipeline, "request", side_effect=[(response, {}), *([(jpeg, {})] * 8)]) as request):
+            images, videos, metadata, blocked = pipeline.download_media(None, bundle, Path(work))
+            self.assertEqual(len(images), 8)
+            self.assertTrue(all(path.read_bytes() == jpeg for path in images))
+        self.assertEqual([call.args[0] for call in request.call_args_list[1:]], slides[:8])
+        self.assertEqual(videos, [])
+        self.assertEqual(metadata, [{"webpage_url": url, "title": "Bộ ảnh"}])
+        self.assertEqual(blocked, [])
 
 
 class ExtractionTests(unittest.TestCase):
@@ -131,6 +184,42 @@ class DataTests(unittest.TestCase):
                 "created_at": "", "updated_at": "",
             },
         }
+
+    def test_extraction_failure_acks_need_screenshot_without_ai_or_skip_log(self):
+        original = self.skips_path.read_bytes()
+        config = {"worker_url": "https://example.com", "station_api_key": "mock",
+                  "git_auto_push": False, "engine": "gemini_api", "gemini_api_key": "mock",
+                  "admin_url": "https://example.com/admin"}
+        args = SimpleNamespace(limit=None, dry_run=False)
+        cases = [
+            ("https://fb.watch/abc", "https://fdown.vn/"),
+            ("https://www.tiktok.com/@example/video/123", "https://snaptik.vn/"),
+            ("https://youtu.be/abc", None),
+        ]
+        for url, helper in cases:
+            with self.subTest(url=url):
+                text = f"{url}\n" + "x" * 119 + " /run"
+                pending = [row("a", text=text, urls=[url])]
+                with (patch.object(pipeline, "run_tool", return_value=failed_download()),
+                      patch.object(pipeline, "request_json", return_value={"code": -1}),
+                      patch.object(pipeline, "read_json", side_effect=lambda path: json.loads(
+                          (self.data / path.name).read_text(encoding="utf-8"))),
+                      patch.object(pipeline.Worker, "pending", return_value=pending),
+                      patch.object(pipeline.Worker, "ack") as ack,
+                      patch.object(pipeline, "send_telegram") as notify,
+                      patch.object(pipeline, "tier1") as tier1,
+                      patch.object(pipeline, "apply_decision") as apply_decision):
+                    self.assertEqual(pipeline.run(config, args, self.data), 0)
+                    ack.assert_called_once_with(pipeline.group_queue(pending)[0], "need_screenshot",
+                                                pipeline.SCREENSHOT_NOTE)
+                    tier1.assert_not_called()
+                    apply_decision.assert_not_called()
+                message = notify.call_args_list[0].args[1]
+                for fragment in [url, "trên mây", "@so_tay_AI_bot", "ảnh chụp màn hình", "Xu_Ly_Sach_AI.bat"]:
+                    self.assertIn(fragment, message)
+                if helper:
+                    self.assertIn(helper, message)
+                self.assertEqual(self.skips_path.read_bytes(), original)
 
     def test_draft_shape_deduplication_and_verified_repo_facts(self):
         bundle = pipeline.group_queue([row("tg_123456789_1")])[0]

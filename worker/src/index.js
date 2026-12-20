@@ -63,7 +63,7 @@ async function dispatchQueue(env) {
       redirect: "manual",
     });
     if (response.ok) {
-      return "🚀 Đã kích hoạt xử lý trên mây (GitHub Actions)! Chờ khoảng 1–2 phút sẽ có báo cáo và link đọc bài mới ngay tại đây.";
+      return null;
     }
     logError("github_dispatch_failed", { status: response.status });
   } catch {
@@ -143,7 +143,8 @@ async function storeMessage(db, message, chatId, text, urls, photoId) {
   );
   if (groupId === null) {
     const result = await insert.run();
-    return result.meta.changes === 1;
+    const inserted = result.meta.changes === 1;
+    return { inserted, firstInGroup: inserted };
   }
 
   // D1 batches run in one transaction, so concurrent items cannot both see an empty album.
@@ -151,7 +152,7 @@ async function storeMessage(db, message, chatId, text, urls, photoId) {
     "SELECT 1 FROM queue_items WHERE media_group_id = ? LIMIT 1",
   ).bind(groupId);
   const [previous, result] = await db.batch([existing, insert]);
-  return previous.results.length === 0 && result.meta.changes === 1;
+  return { inserted: result.meta.changes === 1, firstInGroup: previous.results.length === 0 };
 }
 
 async function telegramWebhook(request, env) {
@@ -172,10 +173,19 @@ async function telegramWebhook(request, env) {
   }
 
   const command = message.text?.trim().split(/\s+/, 1)[0];
-  if (command === "/start" || command === "/status" || command === "/run") {
+  const content = (message.text || message.caption || "").trim();
+  const runToken = /(^|\s)\/run(?=\s|$)/g;
+  const cleaned = content.replace(runToken, "").trim();
+  const urls = extractUrls(cleaned);
+  const photoId = extractPhotoFileId(message);
+  const combo = cleaned !== content && (urls.length > 0 || Boolean(photoId));
+  if (command === "/start" || command === "/status" || (command === "/run" && !combo)) {
     let reply = START_MESSAGE;
     if (command === "/status") reply = await statusMessage(env.DB);
-    if (command === "/run") reply = await dispatchQueue(env);
+    if (command === "/run") {
+      reply = await dispatchQueue(env) ??
+        "🚀 Đã kích hoạt xử lý trên mây (GitHub Actions)! Chờ khoảng 1–2 phút sẽ có báo cáo và link đọc bài mới ngay tại đây.";
+    }
     try {
       await sendMessage(env, chatId, reply);
     } catch {
@@ -185,15 +195,21 @@ async function telegramWebhook(request, env) {
     return Response.json({ ok: true });
   }
 
-  const text = (message.text || message.caption || "").trim();
-  const urls = extractUrls(text);
-  const photoId = extractPhotoFileId(message);
+  const text = combo ? cleaned : content;
   if (!text && urls.length === 0 && !photoId) {
     return Response.json({ ok: true, ignored: "empty" });
   }
-  if (await storeMessage(env.DB, message, chatId, text, urls, photoId)) {
+  const { inserted, firstInGroup } = await storeMessage(env.DB, message, chatId, text, urls, photoId);
+  if (inserted && (firstInGroup || combo)) {
     try {
-      await sendMessage(env, chatId, SAVED_MESSAGE);
+      let reply = SAVED_MESSAGE;
+      if (combo) {
+        const dispatchError = await dispatchQueue(env);
+        reply = dispatchError
+          ? `✅ Đã lưu vào hàng đợi. ${dispatchError}`
+          : "✅ Đã lưu vào hàng đợi và 🚀 đang kích hoạt xử lý trên mây...";
+      }
+      await sendMessage(env, chatId, reply);
     } catch {
       logError("telegram_queue_reply_failed");
     }
