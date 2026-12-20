@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-19T18:29:58+00:00"
+    "updated_at": "2026-12-20T06:45:49+00:00"
   },
   "chapters": [
     {
@@ -505,6 +505,92 @@
           ],
           "created_at": "2026-12-19T14:12:37.010Z",
           "updated_at": "2026-12-19T14:12:46.791Z"
+        },
+        {
+          "id": "entry-queue-3e96d52be8a3fd166cf49940de03551fc746120fda0c8071dae0b526fa1b133f",
+          "title": "Tuyển tập 12 kho GitHub mã nguồn mở hỗ trợ làm video, đồ họa và thiết kế bằng AI",
+          "status": "can_ap_dung",
+          "tags": [
+            "github",
+            "video-ai",
+            "ffmpeg",
+            "hyperframes",
+            "remotion",
+            "agent-skills",
+            "tiktok",
+            "ban-tin-attp",
+            "web-tinh"
+          ],
+          "summary": "Tổng hợp và kiểm chứng 12 kho mã nguồn mở giúp thay thế phần mềm dựng video, đồ họa và thiết kế trả phí bằng quy trình lập trình/AI agent. Nhóm công cụ cốt lõi (HyperFrames, Remotion, FFmpeg, rembg, three.js, GSAP, Manim, taste-skill, hallmark) đặc biệt hữu ích để tự động hóa video Ban_tin_ATTP, kênh TikTok highlight bóng đá và mini-tool web tĩnh trên GitHub Pages.",
+          "problem": "Chi phí thuê bao phần mềm dựng phim, đồ họa chuyển động hàng tháng cao và tốn nhiều thời gian biên tập thủ công khi sản xuất nội dung mạng xã hội từ tin luật ATTP, video highlight bóng đá hoặc giao diện web tĩnh mà không bị rơi vào phong cách AI rập khuôn.",
+          "workflow_steps": [
+            "Phân nhóm công cụ theo bài toán thực tế: dùng FFmpeg và rembg để tự động cắt ghép, đóng gói và tách nền cho kênh TikTok highlight bóng đá; dùng HyperFrames (HTML sang MP4) hoặc Remotion (React sang MP4) để tạo video tin luật từ Ban_tin_ATTP; dùng Manim cho video giải thích quy trình HACCP/ISO 22000; dùng three.js và GSAP cho mini-tool web tĩnh trên GitHub Pages.",
+            "Áp dụng Leonxlnx/taste-skill và Nutlope/hallmark đúng phạm vi là Agent Skills cải thiện thẩm mỹ giao diện web/HTML cho Claude Code và Codex (đặc biệt khi dựng trang web tĩnh hoặc template HTML đầu vào cho HyperFrames), không xem chúng là công cụ hậu kỳ xóa dấu hiệu AI trực tiếp trên video.",
+            "Xây dựng luồng xuất video tự động chi phí thấp: nhờ AI agent sinh mã HTML (HyperFrames) hoặc component React (Remotion) -> tách nền ảnh sản phẩm/chủ thể bằng rembg khi cần -> ghép hình và âm thanh cuối cùng qua lệnh FFmpeg (ví dụ: ffmpeg -i hinh.mp4 -i giong.wav -c:v libx264 -c:a aac output.mp4).",
+            "Chỉ triển khai ahujasid/mcp-for-blender (cần Blender) và storytold/effectcraft khi thực sự cần cảnh 3D hoặc hiệu ứng VFX; cân nhắc kỹ trước khi dùng xinntao/Real-ESRGAN do kho này không ghi nhận lần push mới nào kể từ 2024-08-06 (hơn 2 năm).",
+            "Kiểm tra trực tiếp tệp LICENSE trong từng kho trước khi dùng thương mại (đặc biệt với Remotion, GSAP và FFmpeg vì GitHub API trả về NOASSERTION) và duy trì bước duyệt tay trước khi đăng nội dung lên mạng xã hội."
+          ],
+          "radar_fit": {
+            "score": 8,
+            "reason": "Khớp cao với nhóm dự án đang vận hành ở mục 2 của radar (sản xuất video mạng xã hội từ Ban_tin_ATTP, tự động hóa ~90% kênh TikTok highlight bóng đá, nâng cấp mini-tool web tĩnh GitHub Pages) và nguyên tắc tận dụng Codex/Claude Code tiết kiệm chi phí. Chưa đạt 9-10 điểm vì không xử lý trực tiếp hồ sơ Tự công bố hay rà soát nhãn theo Nghị định 37/2026 và Thông tư 30/2026."
+          },
+          "trust_check": {
+            "verdict": "Đã kiểm chứng một phần (cần đính chính tuyên bố phóng đại từ Video 1 và kiểm tra tệp giấy phép thủ công ở 3 kho NOASSERTION).",
+            "notes": "Cả 12 kho đều đã xác minh tồn tại và không bị lưu trữ (archived: false) qua github_api. Số sao, giấy phép và pushed_at thực tế như sau: ahujasid/mcp-for-blender (40.163 sao, GPL-3.0, pushed_at 2026-12-16; Video 2 nêu 34k); danielgatis/rembg (26.290 sao, MIT, pushed_at 2026-12-18); storytold/effectcraft (9.987 sao, Apache-2.0, pushed_at 2026-12-20); Leonxlnx/taste-skill (131.424 sao, MIT, pushed_at 2026-12-20); Nutlope/hallmark (71.539 sao, MIT, pushed_at 2026-11-11); xinntao/Real-ESRGAN (38.272 sao, BSD-3-Clause, pushed_at 2024-08-06 — cảnh báo quá 12 tháng không có push mới); FFmpeg/FFmpeg (69.952 sao, NOASSERTION, pushed_at 2026-12-20; Video 2 nêu 67k); heygen-com/hyperframes (110.692 sao, Apache-2.0, pushed_at 2026-12-20; Video 2 nêu 82k); remotion-dev/remotion (80.439 sao, NOASSERTION, pushed_at 2026-12-19; Video 2 nêu 72k); mrdoob/three.js (121.738 sao, MIT, pushed_at 2026-12-20; Video 2 nêu 118k); greensock/GSAP (32.576 sao, NOASSERTION, pushed_at 2026-11-04; Video 2 nêu 30k); 3b1b/manim (97.927 sao, MIT, pushed_at 2026-09-09; Video 2 nêu 96k). Các điểm cần đính chính hoặc thiếu bằng chứng: (1) Video 1 gán sai công dụng của Leonxlnx/taste-skill và Nutlope/hallmark thành công cụ xóa dấu vết AI trong video, trong khi mô tả chính thức trên GitHub xác định đây là các skill thiết kế giao diện web/coding agent; (2) Chưa có bằng chứng kiểm chứng cho trích dẫn nhắc tới mô hình 'Fable 5.2', 'Opus 5.5' ở Video 1 và mốc phát hành HyperFrames 'từ 03/2026' ở Video 2; (3) Ba kho FFmpeg/FFmpeg, remotion-dev/remotion và greensock/GSAP trả giấy phép NOASSERTION trên GitHub API nên cần đọc tệp LICENSE gốc để xác nhận tuyên bố miễn phí/giới hạn công ty nhỏ <= 3 người của Video 2 (riêng mô tả GitHub của GSAP ghi miễn phí 100% bao gồm plugin); (4) Giới hạn của pushed_at: ngày pushed_at chỉ ghi nhận thời điểm có lần đẩy dữ liệu gần nhất lên kho (có thể chỉ là sửa tài liệu, cập nhật nhánh phụ hoặc tác vụ tự động), không phản ánh đầy đủ chất lượng mã nguồn, tính ổn định hay nhịp phát hành thực chất."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "GitHub: heygen-com/hyperframes",
+              "url": "https://github.com/heygen-com/hyperframes"
+            },
+            {
+              "label": "GitHub: remotion-dev/remotion",
+              "url": "https://github.com/remotion-dev/remotion"
+            },
+            {
+              "label": "GitHub: FFmpeg/FFmpeg",
+              "url": "https://github.com/FFmpeg/FFmpeg"
+            },
+            {
+              "label": "GitHub: ahujasid/mcp-for-blender",
+              "url": "https://github.com/ahujasid/mcp-for-blender"
+            },
+            {
+              "label": "GitHub: danielgatis/rembg",
+              "url": "https://github.com/danielgatis/rembg"
+            },
+            {
+              "label": "GitHub: storytold/effectcraft",
+              "url": "https://github.com/storytold/effectcraft"
+            },
+            {
+              "label": "GitHub: Leonxlnx/taste-skill",
+              "url": "https://github.com/Leonxlnx/taste-skill"
+            },
+            {
+              "label": "GitHub: Nutlope/hallmark",
+              "url": "https://github.com/Nutlope/hallmark"
+            },
+            {
+              "label": "GitHub: xinntao/Real-ESRGAN",
+              "url": "https://github.com/xinntao/Real-ESRGAN"
+            },
+            {
+              "label": "GitHub: mrdoob/three.js",
+              "url": "https://github.com/mrdoob/three.js"
+            },
+            {
+              "label": "GitHub: greensock/GSAP",
+              "url": "https://github.com/greensock/GSAP"
+            },
+            {
+              "label": "GitHub: 3b1b/manim",
+              "url": "https://github.com/3b1b/manim"
+            }
+          ],
+          "created_at": "2026-12-20T06:45:49+00:00",
+          "updated_at": "2026-12-20T06:45:49+00:00"
         }
       ]
     },
