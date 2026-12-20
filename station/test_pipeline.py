@@ -141,6 +141,25 @@ class ExtractionTests(unittest.TestCase):
 
 
 class GeminiTests(unittest.TestCase):
+    def test_generate_text_retries_http_503(self):
+        gemini = pipeline.Gemini("mock")
+        endpoint = "https://example.com/generate"
+        body = {"contents": []}
+        response = {"candidates": [{"content": {"parts": [{"text": "OK"}]}}]}
+        with (
+            patch.object(pipeline, "request_json", side_effect=[
+                pipeline.RequestError("Gemini", 503), response,
+            ]) as request_json,
+            patch.object(pipeline.time, "sleep") as sleep,
+            self.assertLogs(level="WARNING") as logs,
+        ):
+            self.assertEqual(gemini.generate_text(endpoint, body), "OK")
+
+        self.assertEqual(request_json.call_count, 2)
+        self.assertEqual(request_json.call_args_list[0], request_json.call_args_list[1])
+        sleep.assert_called_once_with(3)
+        self.assertIn("503", logs.output[0])
+
     def test_gemini_25_grounds_then_formats(self):
         gemini = pipeline.Gemini("mock")
         schema = pipeline.object_schema(title=pipeline.STRING)

@@ -610,7 +610,17 @@ class Gemini:
         return json_object(self.generate_text(endpoint, body))
 
     def generate_text(self, endpoint, body):
-        response = request_json(endpoint, service="Gemini", headers=self.headers, body=body, timeout=240)
+        for retry_delay in (3, 8, None):
+            try:
+                response = request_json(endpoint, service="Gemini", headers=self.headers,
+                                        body=body, timeout=240)
+                break
+            except RequestError as exc:
+                if retry_delay is None or exc.status not in {500, 502, 503, 504}:
+                    raise
+                logging.warning("Gemini gặp lỗi HTTP %s, sẽ thử lại sau %s giây.",
+                                exc.status, retry_delay)
+                time.sleep(retry_delay)
         candidates = response.get("candidates") or []
         if not candidates:
             raise StationError("Gemini: không có kết quả")
