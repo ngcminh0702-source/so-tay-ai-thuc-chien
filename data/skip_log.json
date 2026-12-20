@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-20T05:27:16+00:00",
+  "updated_at": "2026-12-20T10:14:01+00:00",
   "items": [
     {
       "id": "skip-queue-86933b1b9e77d5ee45aec43f5d9cd74098a99d765fc391e55b69c6124f3ee0c2",
@@ -51,6 +51,58 @@
         "updated_at": "2026-12-20T05:27:16+00:00"
       },
       "skipped_at": "2026-12-20T05:27:16+00:00"
+    },
+    {
+      "id": "skip-queue-ecd6b370c765476017df58544a61acf45380a4ffe1044caa4a87b8304c6ca6cb",
+      "title": "Ý tưởng tổ chức agent, skill và tối ưu token từ bộ công cụ ECC (Everything Claude Code) - chưa kiểm chứng",
+      "source_url": "https://vt.tiktok.com/ZSGbxEsrL/",
+      "reason": "Bài đăng TikTok không cung cấp URL kho GitHub chính thức và dữ liệu github_api rỗng nên không thể xác minh dự án ECC. Các tuyên bố lớn như 304K sao, giấy phép MIT, 70+ agent, 300+ skill và tiết kiệm ~60% chi phí đều thiếu bằng chứng từ nguồn sơ cấp; nội dung cũng thiên về Claude Code thay vì các công cụ ưu tiên hiện tại trong Radar (Antigravity, Gemini Pro, Codex).",
+      "stage": "tier2",
+      "radar_score": 5,
+      "suggested_chapter_id": "ch-2",
+      "original_draft": {
+        "id": "entry-queue-ecd6b370c765476017df58544a61acf45380a4ffe1044caa4a87b8304c6ca6cb",
+        "title": "Ý tưởng tổ chức agent, skill và tối ưu token từ bộ công cụ ECC (Everything Claude Code) - chưa kiểm chứng",
+        "status": "tham_khao",
+        "tags": [
+          "claude-code",
+          "ai-skills",
+          "gateguard",
+          "tiet-kiem-token",
+          "chua-kiem-chung"
+        ],
+        "summary": "Bài đăng TikTok giới thiệu bộ công cụ mã nguồn mở ECC dành cho trợ lý lập trình AI với các ý tưởng đáng chú ý như cơ chế kiểm chứng bằng chứng trước khi sửa mã (GateGuard), nạp skill theo ngữ cảnh và chiến lược giảm tiêu hao token. Tuy nhiên, chưa có liên kết kho mã nguồn hoặc bằng chứng độc lập để xác minh độ tin cậy của công cụ.",
+        "problem": "Hỗ trợ xử lý 4 vấn đề được bài đăng nêu khi lập trình bằng AI: quên ngữ cảnh sau vài lượt trao đổi, phỏng đoán thay vì đọc mã thực tế, sửa một chỗ gây hỏng chỗ khác và tiêu tốn nhanh cửa sổ ngữ cảnh cũng như chi phí token.",
+        "workflow_steps": [
+          "Tìm và xác minh kho GitHub chính thức của ECC (chủ sở hữu, giấy phép, số sao thực tế, mã nguồn và bảo mật) trước khi cài đặt bất kỳ thành phần nào vì nguồn hiện tại không đính kèm liên kết kho.",
+          "Áp dụng nguyên tắc kiểm chứng kiểu GateGuard trong quy trình làm việc: yêu cầu AI nêu rõ tệp nào đang tham chiếu module liên quan, cấu trúc dữ liệu thực tế và nguyên văn yêu cầu của người dùng trước khi sửa mã.",
+          "Tối ưu ngữ cảnh và token: chủ động nén ngữ cảnh sớm (bài đăng gợi ý mức 50%), chỉ bật chọn lọc dưới 10 MCP Server cần thiết và nạp skill theo tác vụ thay vì nhồi toàn bộ quy tắc.",
+          "Phân tầng mô hình nếu công cụ đang dùng cho phép: sử dụng mô hình cân bằng làm mặc định và mô hình nhẹ cho tác vụ phụ để giảm chi phí.",
+          "Rà soát kỹ nội dung các script hook hoặc lệnh tự động chạy bên ngoài AI trước khi cấp quyền trên máy làm việc."
+        ],
+        "radar_fit": {
+          "score": 5,
+          "reason": "Các khái niệm như đóng gói AI Skills, kiểm soát bằng chứng trước khi sửa mã và tối ưu token có liên hệ với mục tiêu tự động hóa và tiết kiệm chi phí trong data/radar.md. Tuy vậy, điểm chỉ ở mức trung bình vì bài đăng thiếu hướng dẫn thực thi cụ thể, thiếu liên kết kho mã để kiểm chứng và nhắm chủ yếu vào Claude Code thay vì gói Antigravity, Gemini Pro, Codex ChatGPT đang ưu tiên."
+        },
+        "trust_check": {
+          "verdict": "Chưa kiểm chứng",
+          "notes": "Toàn bộ thông tin chỉ đến từ bài đăng TikTok, không có URL GitHub chính thức và github_api rỗng. Không có bằng chứng xác minh cho các tuyên bố: kho đạt 304K sao (con số rất cao, dễ gây nghi ngờ nếu thiếu nguồn gốc), giấy phép MIT, tác giả Affaan, bản Pro trả phí, quy mô 70+ agent, 300+ skill, khoảng 100 lệnh gạch chéo, hiệu quả bảo mật của AgentShield, lệnh /evolve hay mức tiết kiệm ~60% chi phí khi dùng Sonnet thay cho Opus. Chưa có dữ liệu pushed_at từ GitHub API để đánh giá độ hoạt động của kho; cần lưu ý thêm rằng kể cả khi có dữ liệu, ngày push chỉ phản ánh lần đẩy mã gần nhất chứ không đảm bảo chất lượng bản phát hành, tính an toàn hay khả năng vận hành thực tế."
+        },
+        "repo_info": null,
+        "sources": [
+          {
+            "label": "Video TikTok giới thiệu ECC (@don_gian_89)",
+            "url": "https://www.tiktok.com/@don_gian_89/video/7709362273743129876?_r=1&_t=ZS-9CMcy4N0BGB"
+          },
+          {
+            "label": "Liên kết rút gọn TikTok nguồn",
+            "url": "https://vt.tiktok.com/ZSGbxEsrL/"
+          }
+        ],
+        "created_at": "2026-12-20T10:14:01+00:00",
+        "updated_at": "2026-12-20T10:14:01+00:00"
+      },
+      "skipped_at": "2026-12-20T10:14:01+00:00"
     }
   ]
 }
