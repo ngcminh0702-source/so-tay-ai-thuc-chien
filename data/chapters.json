@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-20T06:45:49+00:00"
+    "updated_at": "2026-12-22T11:49:25+00:00"
   },
   "chapters": [
     {
@@ -591,6 +591,54 @@
           ],
           "created_at": "2026-12-20T06:45:49+00:00",
           "updated_at": "2026-12-20T06:45:49+00:00"
+        },
+        {
+          "id": "entry-queue-e422284641aed247f469dc3124f4bc4cbe0ca2d0139614579772816c33beccb2",
+          "title": "lemo-opuscar: Kho phong cách làm phim ngắn bằng code cho Claude Code",
+          "status": "tham_khao",
+          "tags": [
+            "github",
+            "claude-code",
+            "video-bang-code",
+            "tts",
+            "noi-dung-mang-xa-hoi",
+            "tham-khao"
+          ],
+          "summary": "Kho mã nguồn mở lemomo-ai/lemo-opuscar cung cấp bộ sưu tập phong cách làm phim kèm phim mẫu được tạo bằng code cho Claude Code mà không cần model tạo video. Mô tả hiện tại trên GitHub ghi nhận 99 phong cách có sẵn (so với 43 phong cách được nêu trong video cũ), mở ra hướng tham khảo để dựng video minh họa chi phí thấp cho nội dung tin tức hoặc giảng dạy.",
+          "problem": "Việc sản xuất video ngắn minh họa cho tin luật ATTP hoặc bài giảng thường tốn thời gian quay dựng hoặc tốn chi phí gọi model tạo video AI. Công cụ này đề xuất hướng tiếp cận khác là dùng coding agent viết code dựng từng khung hình trên trình duyệt kết hợp âm thanh mẫu và giọng đọc text-to-speech.",
+          "workflow_steps": [
+            "Truy cập kho GitHub lemomo-ai/lemo-opuscar, đọc kỹ tệp README và tệp LICENSE (do GitHub API trả về NOASSERTION) cùng mã nguồn trước khi cài đặt bất kỳ plugin nào.",
+            "Xem trước thư viện phong cách (gallery) và các phim mẫu có sẵn để đánh giá xem phong cách có phù hợp với nội dung dự kiến (như bản tin ATTP ngắn hoặc slide minh họa giảng dạy) hay không.",
+            "Nếu quyết định thử nghiệm trong môi trường có Claude Code, đối chiếu lại đúng hai lệnh cài đặt plugin trong README chính thức thay vì sao chép mù quáng từ video (video nêu lệnh claude plugin marketplace add lemomo-ai/lemo-opuscar và claude plugin install lemo-opuscar@lemolab).",
+            "Chọn một phong cách phù hợp, chuẩn bị kịch bản ngắn tự kiểm duyệt rồi yêu cầu coding agent dựng video bằng code thay vì dùng model tạo video.",
+            "Kiểm tra lại chất lượng hình ảnh, âm thanh/TTS, bản quyền thư viện sample và độ chính xác nội dung trước khi xuất bản lên mạng xã hội."
+          ],
+          "radar_fit": {
+            "score": 6,
+            "reason": "Phù hợp ở mức trung bình với radar: không giải quyết trực tiếp việc làm hồ sơ TCB, rà soát nhãn NĐ 37/2026 & TT 30/2026 hay hệ thống ISO 22000/HACCP, nhưng đáng tham khảo ý tưởng làm video minh họa bằng code cho web/mạng xã hội Ban_tin_ATTP và tài liệu giảng dạy. Điểm bị giới hạn vì repo hướng đến Claude Code (có thể phát sinh thêm chi phí và token ngoài các gói Antigravity, Gemini Pro, Codex ChatGPT đang ưu tiên) và chưa kiểm chứng thực tế chất lượng đầu ra."
+          },
+          "trust_check": {
+            "verdict": "Xác minh một phần",
+            "notes": "Đã xác minh repo lemomo-ai/lemo-opuscar tồn tại trên GitHub, chưa lưu trữ (archived: false), hiện có 31.883 sao (chênh lệch lớn so với con số 1.426 sao trong video cũ của Contentta) và mô tả hiện ghi 99 phong cách (video cũ nêu 43 phong cách). Giấy phép qua GitHub API hiển thị NOASSERTION nên cần tự kiểm tra tệp LICENSE trước khi dùng cho mục đích thương mại hoặc phân phối lại. Mốc last_commit lấy từ pushed_at (2026-11-26) chỉ phản ánh thời điểm đẩy dữ liệu gần nhất lên kho (như cập nhật nhánh, tài liệu hoặc tag), không chứng minh chắc chắn tần suất commit mã nguồn cốt lõi hay mức độ bảo trì lâu dài. Các tuyên bố về mô hình Claude Opus 5.5, con số 166 fork, ngày ra mắt 26 tháng 9, phim mẫu OPUSCAR 98 dài 6 phút 31 giây, cấu trúc ba thành phần (trình duyệt vẽ khung hình, nhạc sample miễn phí, TTS) và hai lệnh cài plugin hiện chỉ dựa trên bài đăng video/ảnh chụp và mô tả kho, chưa có bằng chứng kiểm chứng độc lập từ nhà cung cấp mô hình hay kiểm tra trực tiếp mã nguồn. Ngoài ra, bài đăng Facebook gốc thiếu phần bình luận và có lời kêu gọi tương tác (comment opuscar, follow kênh) để nhận link. Ngày hoạt động kho lấy từ GitHub pushed_at."
+          },
+          "repo_info": {
+            "url": "https://github.com/lemomo-ai/lemo-opuscar",
+            "stars": 31883,
+            "last_commit": "2026-11-26",
+            "license": "NOASSERTION"
+          },
+          "sources": [
+            {
+              "label": "Kho GitHub lemomo-ai/lemo-opuscar (đã xác minh qua GitHub API)",
+              "url": "https://github.com/lemomo-ai/lemo-opuscar"
+            },
+            {
+              "label": "Video giới thiệu trên Facebook (Contentta)",
+              "url": "https://www.facebook.com/share/r/1DopAaWy4g/?mibextid=wwXIfr"
+            }
+          ],
+          "created_at": "2026-12-22T11:49:25+00:00",
+          "updated_at": "2026-12-22T11:49:25+00:00"
         }
       ]
     },
