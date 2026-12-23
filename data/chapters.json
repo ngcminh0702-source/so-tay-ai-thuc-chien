@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-22T11:49:25+00:00"
+    "updated_at": "2026-12-23T09:34:09+00:00"
   },
   "chapters": [
     {
@@ -639,6 +639,54 @@
           ],
           "created_at": "2026-12-22T11:49:25+00:00",
           "updated_at": "2026-12-22T11:49:25+00:00"
+        },
+        {
+          "id": "entry-queue-3d7a60090d1e6f1d06366f2415eb72425670e9ae08cf3e0bad1be4135f18fa54",
+          "title": "agency-agents: Kho tuyển chọn mẫu vai trò tác nhân AI chuyên biệt (MIT)",
+          "status": "tham_khao",
+          "tags": [
+            "github",
+            "ai-agents",
+            "ai-skills",
+            "prompt-engineering",
+            "da-ai",
+            "mit-license"
+          ],
+          "summary": "Kho mã nguồn mở msitarzewski/agency-agents tập hợp các định nghĩa tác nhân AI chuyên biệt theo từng vai trò (tính cách, quy trình làm việc và đầu ra rõ ràng), được cấp phép MIT. Phù hợp làm nguồn tham khảo cấu trúc để tự đóng gói AI Skills và chọn lọc vai trò phù hợp cho quy trình phối hợp đa AI.",
+          "problem": "Khi giao việc cho AI ở nhiều mảng khác nhau (đọc hiểu mã nguồn, tối ưu chi phí gọi mô hình, viết tài liệu kỹ thuật hoặc rà soát quy trình), người dùng thường phải viết lại prompt vai trò từ đầu hoặc dùng một prompt chung chung khiến chất lượng đầu ra không ổn định.",
+          "workflow_steps": [
+            "Truy cập kho chính thức https://github.com/msitarzewski/agency-agents, đọc kỹ README và kiểm tra danh sách vai trò thực tế cùng cấu trúc tệp hướng dẫn.",
+            "Kiểm tra xem kho có chứa script Shell hoặc hướng dẫn tự động cài đặt nào không; đọc rà soát nội dung tệp trước khi cân nhắc chạy bất kỳ lệnh nào trên máy cá nhân.",
+            "Chỉ chọn lọc 3 đến 5 vai trò sát với nhu cầu thực tế (như đọc hiểu mã nguồn chỉ đọc, tối ưu định tuyến/chi phí LLM, soạn tài liệu kỹ thuật) thay vì áp dụng tràn lan gây loãng ngữ cảnh.",
+            "Chắt lọc cấu trúc của vai trò (phạm vi chuyên môn, quy trình từng bước, tiêu chí kiểm tra đầu ra) để biên soạn lại thành AI Skills hoặc prompt tiếng Việt dùng riêng cho Antigravity, Gemini Pro và Codex.",
+            "Thử nghiệm từng vai trò trên một tác vụ nhỏ có thể kiểm chứng thủ công (ví dụ: rà soát cấu trúc mini-tool web tĩnh hoặc tài liệu quy trình) rồi mới lưu vào thư viện dùng lặp lại."
+          ],
+          "radar_fit": {
+            "score": 7,
+            "reason": "Phù hợp mức khá với mục tiêu đóng gói quy trình thành AI Skills tái sử dụng, cải thiện hiệu suất đa AI tiết kiệm token/chi phí (có vai trò hướng tới LLM routing và cost optimization) và hỗ trợ đọc hiểu repo các dự án web tĩnh/Python. Chưa đạt mức 8-10 vì không giải quyết trực tiếp nghiệp vụ ATTP/ISO 22000/TCB và chưa có bằng chứng kiểm chứng cách triển khai thực tế từ nguồn video."
+          },
+          "trust_check": {
+            "verdict": "Đã kiểm chứng một phần",
+            "notes": "Đã xác minh qua github_api: kho msitarzewski/agency-agents tồn tại tại https://github.com/msitarzewski/agency-agents, có 177.441 sao (cao hơn mức 116k hiển thị trong ảnh chụp video TikTok), giấy phép MIT, không bị lưu trữ (archived: false), mô tả xác nhận định hướng bộ tác nhân AI có tính cách, quy trình và đầu ra cụ thể. Chưa đủ bằng chứng kiểm chứng các tuyên bố trong video TikTok gồm con số '232 nhân viên AI' và khả năng triển khai 'một cú nhấp chuột' vì dữ liệu đầu vào thiếu README, danh sách tệp, âm thanh/bản chép lời đầy đủ và bình luận của video. Lưu ý về giới hạn khi dùng ngày push (pushed_at: 2026-12-22T05:35:02Z): mốc thời gian này chỉ ghi nhận sự kiện đẩy dữ liệu gần nhất lên kho (có thể là sửa tài liệu, cập nhật nhánh phụ, tag hoặc tác vụ tự động), không tự động chứng minh mức độ phát triển tính năng cốt lõi hay chất lượng bảo trì thực chất của từng tác nhân. Ngày hoạt động kho lấy từ GitHub pushed_at."
+          },
+          "repo_info": {
+            "url": "https://github.com/msitarzewski/agency-agents",
+            "stars": 177441,
+            "last_commit": "2026-12-22",
+            "license": "MIT"
+          },
+          "sources": [
+            {
+              "label": "GitHub Repository: msitarzewski/agency-agents",
+              "url": "https://github.com/msitarzewski/agency-agents"
+            },
+            {
+              "label": "Video TikTok giới thiệu (Git the Gist)",
+              "url": "https://vt.tiktok.com/ZSGTAyugM/"
+            }
+          ],
+          "created_at": "2026-12-23T09:34:09+00:00",
+          "updated_at": "2026-12-23T09:34:09+00:00"
         }
       ]
     },
