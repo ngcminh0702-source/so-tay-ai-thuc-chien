@@ -46,6 +46,7 @@ NON_REPO_PATHS = {"apps", "collections", "events", "features", "marketplace",
                   "orgs", "search", "settings", "sponsors", "topics", "users"}
 URL = re.compile(r"""https?://[^\s<>"\]]+""", re.I)
 MAX_ATTEMPTS = 3
+READY_SCORE = 8  # data/radar.md: 8–10 means it applies to current work.
 MAX_REPORT_LINES = 8  # Telegram rejects messages longer than 4,096 characters.
 RETRY_NOTE = re.compile(r"^retry:(\d+)\b")
 README_CHARS = 6000
@@ -941,25 +942,14 @@ def apply_decision(data_dir, bundle, decision, *, auto_publish=True, stage="tier
         entry["trust_check"] = {**entry["trust_check"],
                                 "notes": entry["trust_check"]["notes"] + " Ngày hoạt động kho lấy từ GitHub pushed_at."}
     if decision["decision"] == "draft":
-        ai_notes = decision["ai_notes"]
         if auto_publish:
             title = " ".join(entry["title"].casefold().split())
             sources = source_urls(entry)
             if sources and any(" ".join(item["title"].casefold().split()) == title
                                and source_urls(item) == sources for item in published_entries(book)):
                 return "done", False
-            concerns = []
-            if not sources:
-                concerns.append("không có link nguồn")
-            if entry["trust_check"]["verdict"] == "Chưa kiểm chứng":
-                concerns.append("chưa kiểm chứng được")
-            pending = (draft["entry"] for draft in drafts["drafts"])
-            if similar := similar_entry(entry, [*published_entries(book), *pending]):
-                concerns.append(f"có thể trùng với “{similar['title']}”")
-            if concerns:
-                auto_publish = False
-                ai_notes = f"Cần bạn duyệt: {'; '.join(concerns)}. {ai_notes}".strip()
-        if auto_publish:
+            if similar := similar_entry(entry, published_entries(book)):
+                entry["similar_to"] = similar["title"]
             chapters = {chapter["id"]: chapter for chapter in book["chapters"]}
             target = chapters.get(chapter_id) or chapters["ch-6"]
             target["entries"].append(entry)
@@ -970,7 +960,7 @@ def apply_decision(data_dir, bundle, decision, *, auto_publish=True, stage="tier
 
         drafts["drafts"].append({
             "id": "draft-" + key, "suggested_chapter_id": chapter_id,
-            "queue_item_id": key, "ai_notes": ai_notes,
+            "queue_item_id": key, "ai_notes": decision["ai_notes"],
             "created_at": timestamp, "entry": entry,
         })
         drafts["updated_at"] = timestamp
@@ -1118,6 +1108,20 @@ def screenshot_message(urls):
     ])
 
 
+def doubts(entry):
+    """Explain why an entry is not ready to apply. Keep in step with doubts() in assets/reader.js."""
+    reasons = []
+    if entry["trust_check"]["verdict"].strip().casefold().startswith(("chưa", "cần kiểm chứng")):
+        reasons.append("chưa kiểm chứng được")
+    if not entry["sources"]:
+        reasons.append("không có link nguồn")
+    if entry.get("similar_to"):
+        reasons.append(f"có thể trùng với “{entry['similar_to']}”")
+    if entry["radar_fit"]["score"] < READY_SCORE:
+        reasons.append("chưa sát việc của bạn")
+    return reasons
+
+
 def shorten(text, limit=110):
     text = " ".join(text.split())
     return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
@@ -1128,7 +1132,9 @@ def describe_result(data_dir, bundle, config):
     key = queue_key(bundle)
     for entry in published_entries(read_json(data_dir / "chapters.json")):
         if entry["id"] == "entry-" + key:
-            return "done", (f"📗 {shorten(entry['title'])} (Radar {entry['radar_fit']['score']}/10)\n"
+            reasons = doubts(entry)
+            label = f"⚠️ Chưa chắc: {shorten('; '.join(reasons), 200)}" if reasons else "✅ Oke, áp dụng được"
+            return "done", (f"{shorten(entry['title'])} (Radar {entry['radar_fit']['score']}/10)\n{label}\n"
                             f"{config['reader_url'].split('#')[0]}#{entry['id']}")
     for draft in read_json(data_dir / "drafts.json")["drafts"]:
         if draft.get("queue_item_id") == key:
@@ -1248,7 +1254,7 @@ def run(config, args, tmp_dir):
                 if not push:
                     report += "\nĐã lưu cục bộ (git_auto_push=false)."
                 links = (f"Đọc ngay: {config.get('reader_url', READER_URL)}\n"
-                         f"Quản lý/Duyệt bài: {config['admin_url']}")
+                         f"Quản lý/Xóa bài: {config['admin_url']}")
             lines = [*failures, *details]
             if len(lines) > MAX_REPORT_LINES:
                 lines[MAX_REPORT_LINES:] = [f"… và {len(lines) - MAX_REPORT_LINES} mục khác."]

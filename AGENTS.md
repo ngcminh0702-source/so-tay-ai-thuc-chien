@@ -60,8 +60,8 @@ Khi có repo GitHub, `repo_info` có dạng:
 }
 ```
 
-### Điều kiện tự xuất bản
-`auto_publish` chỉ đăng thẳng bài có link nguồn, đã xác minh được kho GitHub hoặc đã tra web, và không giống bài đã có. Các bài còn lại vào `drafts.json` kèm lý do trong `ai_notes`. Nhãn `trust_check.verdict` do `trust_label()` giới hạn theo những gì trạm thực sự kiểm tra.
+### Tự xuất bản và nhãn Oke / Chưa chắc
+Web chỉ phục vụ một người đọc, không có bước duyệt: với `auto_publish: true`, mọi bài Tầng 2 giữ lại đều lên thẳng `chapters.json`. `doubts()` (có ở cả `station/pipeline.py` và `assets/reader.js`, sửa thì sửa cả hai) quyết định nhãn: "Chưa chắc" khi chưa kiểm chứng được, thiếu link nguồn, Radar dưới 8 hoặc có trường tùy chọn `similar_to` (tên bài gần giống). Nhãn `trust_check.verdict` do `trust_label()` giới hạn theo những gì trạm thực sự kiểm tra.
 
 ## Quy tắc bảo mật & triển khai
 - KHÔNG BAO GIỜ commit token, secret, PAT, hoặc `chat_id` vào repo.

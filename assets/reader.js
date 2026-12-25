@@ -14,6 +14,17 @@ let selected = '', chapters, skipCount;
 
 const shorten = (text, limit) => text.length > limit ? text.slice(0, limit - 1).trimEnd() + '…' : text;
 
+const READY_SCORE = 8;
+// Keep in step with doubts() in station/pipeline.py.
+function doubts(entry) {
+  const reasons = [];
+  if (/^\s*(chưa|cần kiểm chứng)/i.test(entry.trust_check.verdict)) reasons.push('chưa kiểm chứng được');
+  if (!entry.sources.length) reasons.push('không có link nguồn');
+  if (entry.similar_to) reasons.push(`có thể trùng với “${entry.similar_to}”`);
+  if (entry.radar_fit.score < READY_SCORE) reasons.push('chưa sát việc của bạn');
+  return reasons;
+}
+
 function openEntry(anchor) {
   const target = document.getElementById(anchor);
   if (!target) return;
@@ -261,7 +272,10 @@ function cover(meta, entries) {
 
 function entryCard(item) {
   const {status, title, tags, summary, problem, workflow_steps, radar_fit:r, trust_check:t, repo_info:repo, sources} = item;
+  const reasons = doubts(item);
   return `<article class="panel" id="${entryAnchor(item.id)}" tabindex="-1">
+    <p class="decision ${reasons.length ? 'can_ap_dung' : 'dang_dung'}">${reasons.length
+      ? `<b>⚠ Chưa chắc</b> · ${e(reasons.join('; '))}` : '<b>✓ Oke</b> · áp dụng được vào việc của bạn'}</p>
     <div class="row">
       <span class="badge dang_dung new-badge" hidden>Mới</span>
       <span class="badge ${Object.hasOwn(statuses,status) ? status : ''}">${e(statuses[status])}</span>
@@ -329,8 +343,11 @@ function setup(book, skipLog) {
   </section>`).join('');
   appendix(items);
   $('#browse').hidden = false;
-  $('#filters').innerHTML = Object.entries({'':'Tất cả', ...statuses}).map(([key,label]) =>
-    `<button value="${key}">${key ? `<i class="${key}"></i>` : ''}${label}</button>`).join('');
+  const ready = entries.map(entry => doubts(entry).length === 0);
+  const readyCount = ready.filter(Boolean).length;
+  $('#filters').innerHTML = Object.entries({'':'Tất cả', ok:`✓ Oke (${readyCount})`,
+    unsure:`⚠ Chưa chắc (${entries.length - readyCount})`, ...statuses}).map(([key,label]) =>
+    `<button value="${key}">${key in statuses ? `<i class="${key}"></i>` : ''}${label}</button>`).join('');
   const cards = [...document.querySelectorAll('#chapters article')];
   const feedLink = $('#links a[href="#new-feed"]');
   const links = [...nav.querySelectorAll('a')];
@@ -342,7 +359,7 @@ function setup(book, skipLog) {
     const active = Boolean(terms.length || selected);
     let count = 0;
     cards.forEach((card,i) => {
-      card.hidden = !!((selected && entries[i].status !== selected) || !terms.every(term => index[i].includes(term)));
+      card.hidden = !!((selected && ![entries[i].status, ready[i] ? 'ok' : 'unsure'].includes(selected)) || !terms.every(term => index[i].includes(term)));
       if (!card.hidden) count++;
     });
     for (const c of chapters) {

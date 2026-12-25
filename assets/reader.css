@@ -120,6 +120,7 @@ article h3 {font-size:1.42em;letter-spacing:-.03em;margin:16px 0 8px}
 .tags,.repo {font:500 .8em/1.8 var(--mono);color:var(--green)}
 .tags {display:flex;flex-wrap:wrap;gap:0 4px;margin:0 0 8px -6px}
 .tag {min-height:32px;padding:2px 6px;border:0;font:inherit;color:inherit}
+.decision {border-radius:9px;padding:8px 12px;margin-bottom:12px;font-size:.92em}
 article details {margin-top:14px}
 article summary {cursor:pointer;color:var(--green);font-weight:600;font-size:.95em;padding:8px 0}
 h4 {margin:24px 0 8px;font-size:1em;color:var(--green)}

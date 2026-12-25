@@ -383,34 +383,34 @@ class DataTests(unittest.TestCase):
         self.assertEqual(item["original_draft"]["workflow_steps"], ["Mở bộ mẫu."])
         pipeline.validate(item["original_draft"], pipeline.ENTRY_SCHEMA)
 
-    def test_auto_publish_sends_doubtful_entries_to_drafts(self):
-        def apply(name, change, urls=()):
+    def test_doubtful_entries_are_published_with_reasons(self):
+        def publish(name, change, urls=()):
             decision = self.decision("draft")
+            decision["entry"]["radar_fit"]["score"] = 8
             change(decision["entry"])
             bundle = pipeline.group_queue([row(name, urls=urls)])[0]
             self.assertEqual(pipeline.apply_decision(self.data, bundle, decision), ("done", True))
-            return pipeline.read_json(self.drafts_path)["drafts"]
+            entry = list(pipeline.published_entries(pipeline.read_json(self.book_path)))[-1]
+            line = pipeline.describe_result(self.data, bundle, {"reader_url": "https://example.com/"})[1]
+            return entry, pipeline.doubts(entry), line
 
-        def topic(entry):
-            entry.update(title="Everything Claude Code (ECC): Tham khảo kiến trúc tối ưu harness, kiểm soát "
-                               "bằng chứng và tiết kiệm token", repo_info=None)
-
-        def same_topic(entry):
-            topic(entry)
-            entry.update(title="Tham khảo kiến trúc quy trình ECC (Everything Claude Code) để tối ưu AI agent "
-                               "và tiết kiệm token", sources=[])
-
-        self.assertEqual(apply("first", topic), [])
-        drafts = apply("second", same_topic, ["https://vt.tiktok.com/abc/"])
-        self.assertIn("có thể trùng", drafts[-1]["ai_notes"])
-        self.assertEqual(drafts[-1]["entry"]["sources"],
-                         [{"label": "Bài gốc", "url": "https://vt.tiktok.com/abc/"}])
-        drafts = apply("third", lambda entry: entry.update(title="Khác hẳn", sources=[]))
-        self.assertIn("không có link nguồn", drafts[-1]["ai_notes"])
-        drafts = apply("fourth", lambda entry: entry.update(
-            title="Chủ đề thứ tư", trust_check={"verdict": "Chưa kiểm chứng", "notes": ""}))
-        self.assertIn("chưa kiểm chứng được", drafts[-1]["ai_notes"])
-        self.assertEqual(len(drafts), 3)
+        original = self.drafts_path.read_bytes()
+        first, reasons, line = publish("first", lambda entry: entry.update(
+            title="Everything Claude Code (ECC): Tham khảo kiến trúc tối ưu harness và tiết kiệm token"))
+        self.assertEqual(reasons, [])
+        self.assertIn("✅ Oke", line)
+        entry, reasons, line = publish("second", lambda entry: entry.update(
+            title="Tham khảo kiến trúc ECC (Everything Claude Code) và tiết kiệm token", sources=[]),
+            ["https://vt.tiktok.com/abc/"])
+        self.assertEqual(entry["similar_to"], first["title"])
+        self.assertEqual(entry["sources"], [{"label": "Bài gốc", "url": "https://vt.tiktok.com/abc/"}])
+        self.assertEqual(len(reasons), 1)
+        self.assertIn("⚠️ Chưa chắc: có thể trùng", line)
+        _, reasons, _ = publish("third", lambda entry: entry.update(
+            title="Khác hẳn", sources=[], radar_fit={"score": 7, "reason": ""},
+            trust_check={"verdict": "Chưa kiểm chứng", "notes": ""}))
+        self.assertEqual(reasons, ["chưa kiểm chứng được", "không có link nguồn", "chưa sát việc của bạn"])
+        self.assertEqual(self.drafts_path.read_bytes(), original)
 
     def test_failures_are_counted_then_stopped(self):
         config = {"worker_url": "https://example.com", "station_api_key": "mock", "git_auto_push": False,
