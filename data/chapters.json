@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-25T11:57:48+07:00"
+    "updated_at": "2026-12-25T15:59:06+00:00"
   },
   "chapters": [
     {
@@ -736,6 +736,58 @@
           "created_at": "2026-12-25T03:51:21+00:00",
           "updated_at": "2026-12-25T03:51:21+00:00",
           "similar_to": "Tuyển tập 12 kho GitHub mã nguồn mở hỗ trợ làm video, đồ họa và thiết kế bằng AI"
+        },
+        {
+          "id": "entry-queue-acb0479ea00f5b5c1c7edcc9b3d92c2a6def1e3e87782a96505367dc94cfd60a",
+          "title": "Tuyển chọn 4 kho AI Skills tạo web cuộn, mô hình 3D trực quan và video ngắn local",
+          "status": "tham_khao",
+          "tags": [
+            "ai-skills",
+            "claude-code",
+            "codex",
+            "antigravity",
+            "github",
+            "web-tinh",
+            "video-ngan"
+          ],
+          "summary": "Tổng hợp từ video TikTok @vincentvuai về 5 skill AI mới, trong đó xác minh được 4 kho GitHub mở hỗ trợ thiết kế web chuyển động theo thao tác cuộn, mô hình giải thích 3D tương tác offline, tạo video hoạt hình dọc bằng code và dựng sprite 2.5D.",
+          "problem": "Tiết kiệm chi phí API tạo video/đồ họa và khắc phục kết quả thiết kế web/tài liệu giảng dạy nhàm chán bằng các AI Skills có thể chạy trực tiếp trên Claude Code, Codex, Antigravity hoặc Gemini CLI ngay trên máy tính cá nhân.",
+          "workflow_steps": [
+            "Ưu tiên thử Aaryan1524/Visualize (hỗ trợ Claude Code, Codex, Antigravity; yêu cầu Node >= 24) bằng lệnh /visualize để tạo bài giảng/sơ đồ tương tác offline cho thiết bị hoặc quy trình hệ thống.",
+            "Với nhu cầu tạo video ngắn MXH tiết kiệm chi phí, tham khảo fahniazz/shorts-studio-skills (Claude Code, Codex, Gemini CLI) dùng three.js và Remotion để render video dọc 3D kèm phụ đề đồng bộ ngay trên máy.",
+            "Khi dựng landing page giới thiệu trên GitHub Pages, tham khảo scrolltide/ai-studio-skill (cài qua plugin /plugin marketplace add scrolltide/ai-studio-skill hoặc copy thủ công vào ~/.claude/skills/, kiểm tra hiển thị bằng Playwright).",
+            "Tự rà soát file LICENSE và mã nguồn của từng kho trước khi dùng thương mại, đặc biệt với scrolltide/ai-studio-skill (giấy phép hiển thị NOASSERTION trên GitHub).",
+            "Bỏ qua mục Antialgorithm cho đến khi tìm được kho nguồn chính thức; cân nhắc kỹ trước khi áp dụng danielwh2/ply2d vì chủ yếu phục vụ đồ họa game pixel-art 2.5D."
+          ],
+          "radar_fit": {
+            "score": 7,
+            "reason": "Khớp khá tốt với hướng đóng gói và tái sử dụng AI Skills trên bộ công cụ đang có (Antigravity, Codex, Claude Code), hỗ trợ xây dựng học liệu/mini-tool web tĩnh (Visualize, Scrolltide) và sản xuất video ngắn MXH chi phí thấp (shorts-studio-skills). Chưa đánh trực tiếp vào mảng lõi hồ sơ ATTP/TCB/nhãn Nghị định 37/2026 hay tự động hóa Word/Excel/Sheets nên dừng ở mức 7 điểm."
+          },
+          "trust_check": {
+            "verdict": "Đã xác minh kho, chưa tra web",
+            "notes": "Chưa tra cứu web cho bài này. Đã xác minh 4/5 mục qua GitHub API và readme_excerpt (README là nội dung do tác giả kho tự công bố): 1) scrolltide/ai-studio-skill: 1.896 sao (bài ghi 1.889), giấy phép NOASSERTION (cần tự kiểm tra điều khoản dù README ghi miễn phí), không lưu trữ (archived: false), pushed_at 2026-12-22T18:23:03Z; khớp tính năng web chuyển động theo cuộn, 12 bản dựng mẫu miễn phí, hướng dẫn cài qua plugin/zip và kiểm tra Playwright. 2) Aaryan1524/Visualize: 2.915 sao (bài ghi 2.287), giấy phép MIT, không lưu trữ, pushed_at 2026-12-25T15:56:18Z; khớp tính năng tạo mô hình 3D cắt lớp WebGL/sơ đồ tương tác offline có thuyết minh, hỗ trợ Claude Code, Codex, Antigravity (yêu cầu Node >= 24). 3) fahniazz/shorts-studio-skills: 1.100 sao (bài ghi 271), giấy phép MIT, không lưu trữ, pushed_at 2026-12-22T04:40:22Z; thực tế là bộ 4 skill cho Claude Code, Codex, Gemini CLI dựng video dọc bằng three.js + Remotion kèm phụ đề đồng bộ (đoạn trích README chưa hiện chi tiết lệnh cài đặt). 4) danielwh2/ply2d: 3.143 sao (bài ghi 3.137), giấy phép MIT, không lưu trữ, pushed_at 2026-12-17T23:12:35Z; bài đăng mô tả vẽ 4 góc nhìn thành 3D hơi lệch so với README (README nhấn mạnh engine 2.5D không cần WebGL, 6.9 KiB gzip, nhận file .glb/.obj/.vox/.aseprite/PNG slice strip, cài qua npm i ply2d hoặc npx skills add danielwh2/ply2d); tuyên bố đạt >2.000 sao trong chưa đầy một tháng không kiểm chứng được do thiếu dữ liệu ngày tạo kho. 5) Antialgorithm: thiếu URL/repo nguồn, chưa thể kiểm chứng. Lưu ý chung: trường pushed_at chỉ phản ánh lần đẩy dữ liệu gần nhất lên kho, không chứng minh đầy đủ tần suất bảo trì cốt lõi hay mức độ ổn định thực tế khi chạy."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "GitHub: scrolltide/ai-studio-skill",
+              "url": "https://github.com/scrolltide/ai-studio-skill"
+            },
+            {
+              "label": "GitHub: Aaryan1524/Visualize",
+              "url": "https://github.com/Aaryan1524/Visualize"
+            },
+            {
+              "label": "GitHub: fahniazz/shorts-studio-skills",
+              "url": "https://github.com/fahniazz/shorts-studio-skills"
+            },
+            {
+              "label": "GitHub: danielwh2/ply2d",
+              "url": "https://github.com/danielwh2/ply2d"
+            }
+          ],
+          "created_at": "2026-12-25T15:59:06+00:00",
+          "updated_at": "2026-12-25T15:59:06+00:00"
         }
       ]
     },
