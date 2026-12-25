@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-20T10:14:01+00:00",
+  "updated_at": "2026-12-25T17:08:52+00:00",
   "items": [
     {
       "id": "skip-queue-86933b1b9e77d5ee45aec43f5d9cd74098a99d765fc391e55b69c6124f3ee0c2",
@@ -103,6 +103,48 @@
         "updated_at": "2026-12-20T10:14:01+00:00"
       },
       "skipped_at": "2026-12-20T10:14:01+00:00"
+    },
+    {
+      "id": "skip-queue-b8adce19510f0ded5e483f59f0c0d7b337736931108e18c63368a29d3fb18a7a",
+      "title": "Tổng hợp 10 công cụ AI và mã nguồn mở trên ảnh carousel (chưa kiểm chứng)",
+      "source_url": "",
+      "reason": "Bài đăng chỉ gồm chuỗi 10 ảnh giới thiệu ngắn không có chú thích, không có đường dẫn kho GitHub (owner/repo), không có quy trình cài đặt hay ứng dụng cụ thể, và thiếu hoàn toàn dữ liệu nguồn/github_api để kiểm chứng. Một số số liệu sao GitHub trên ảnh có dấu hiệu bất thường và đồ họa có lỗi lặp biểu tượng (Zalo 3 lần, Facebook 2 lần, TikTok 2 lần).",
+      "stage": "tier2",
+      "radar_score": 4,
+      "suggested_chapter_id": "ch-5",
+      "original_draft": {
+        "id": "entry-queue-b8adce19510f0ded5e483f59f0c0d7b337736931108e18c63368a29d3fb18a7a",
+        "title": "Tổng hợp 10 công cụ AI và mã nguồn mở trên ảnh carousel (chưa kiểm chứng)",
+        "status": "tham_khao",
+        "tags": [
+          "github",
+          "cong-cu-ai",
+          "video-ai",
+          "local-llm",
+          "chua-kiem-chung"
+        ],
+        "summary": "Danh sách 10 công cụ gồm yt-dlp, Handy, Diagram Design, Humanizer, Hyperframes, Chatterbox, OpenMontage, Ollama, Superpowers và Paperclip được giới thiệu ngắn qua chuỗi ảnh của @minhhai.property với ví dụ bất động sản. Toàn bộ tuyên bố về số sao, tính năng và mã nguồn hiện chưa có bằng chứng xác minh.",
+        "problem": "Gợi ý sơ bộ một số nhóm công cụ có khả năng hỗ trợ tải và dựng video, sao chép giọng nói, chuyển giọng nói thành chữ cục bộ, vẽ sơ đồ hệ thống, loại bỏ văn phong AI sáo rỗng, chạy mô hình ngôn ngữ lớn ngoại tuyến và điều phối nhiều agent lập trình.",
+        "workflow_steps": [
+          "Tra cứu thủ công đúng tên kho mã nguồn chính thức (owner/repo) cho từng công cụ có liên quan trực tiếp đến nhu cầu công việc thay vì tin vào ảnh tổng hợp.",
+          "Đối chiếu số sao, giấy phép, tài liệu README và mức độ duy trì thực tế trực tiếp trên kho chính thức để lọc bỏ thông tin thổi phồng hoặc kho không còn hoạt động.",
+          "Ưu tiên kiểm tra thử các công cụ có thể áp dụng cho quy trình biên tập video highlight bóng đá, sản xuất nội dung tin ATTP và chạy AI cục bộ.",
+          "Tách từng công cụ đã xác minh thành mục sách độc lập kèm quy trình cài đặt, ví dụ thực chiến và đường dẫn nguồn đáng tin cậy."
+        ],
+        "radar_fit": {
+          "score": 4,
+          "reason": "Dù một vài nhóm công cụ như tải/dựng video, lọc văn phong AI hay chạy mô hình cục bộ có giao thoa với dự án kênh TikTok highlight, nội dung tin ATTP và tối ưu đa AI, bản thân bài đăng không cung cấp quy trình thực thi cụ thể, không có liên kết kho nguồn và có số liệu chưa đáng tin cậy nên rơi vào nhóm cần loại bỏ hoặc đẩy Skip Log theo Radar."
+        },
+        "trust_check": {
+          "verdict": "Chưa kiểm chứng",
+          "notes": "Chưa tra cứu web cho bài này. Không có dữ liệu trong source.text_content, urls, github_repos, github_api hay readme_excerpt để xác minh kho chính, số sao, giấy phép, ngày push, tính năng hoặc cách cài đặt. Không thể đánh giá hoạt động kho qua ngày push do thiếu dữ liệu GitHub; ngay cả khi có ngày push sau này vẫn cần lưu ý đó chỉ là chỉ báo sơ bộ và chưa phản ánh đầy đủ chất lượng hay mức độ bảo trì thực tế. Số liệu sao ghi trên ảnh chỉ là tuyên bố từ chuỗi ảnh @minhhai.property và có điểm bất thường cần nghi ngờ (Superpowers 329 nghìn sao, Paperclip 118 nghìn sao, Diagram Design và Humanizer cùng 75 nghìn sao); ảnh yt-dlp cũng hiển thị trùng lặp biểu tượng Zalo 3 lần, Facebook 2 lần và TikTok 2 lần."
+        },
+        "repo_info": null,
+        "sources": [],
+        "created_at": "2026-12-25T17:08:52+00:00",
+        "updated_at": "2026-12-25T17:08:52+00:00"
+      },
+      "skipped_at": "2026-12-25T17:08:52+00:00"
     }
   ]
 }
