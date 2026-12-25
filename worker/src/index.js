@@ -2,7 +2,7 @@ const SERVICE = "so-tay-ai-queue-bot";
 const TELEGRAM_API = "https://api.telegram.org";
 const STATUSES = new Set(["done", "need_screenshot", "skipped", "error", "pending"]);
 const SAVED_MESSAGE = "✅ Đã lưu vào hàng đợi Sổ Tay AI. Gõ /run để xử lý ngay hoặc chờ lịch tự động mỗi 2 giờ.";
-const START_MESSAGE = "Gửi link Facebook (FB), TikTok, GitHub, ảnh chụp màn hình hoặc video. Gõ /run để xử lý ngay trên điện thoại, không cần mở PC. Gõ /status để xem hàng đợi.";
+const START_MESSAGE = "Gửi link Facebook (FB), TikTok, GitHub, ảnh chụp màn hình hoặc video. Gõ /run để xử lý ngay trên điện thoại, không cần mở PC. Gõ /status để xem hàng đợi, /retry để thử lại các bài bị lỗi.";
 const encoder = new TextEncoder();
 
 export async function safeEqual(value, expected) {
@@ -126,7 +126,32 @@ async function statusMessage(db) {
     `Cần ảnh chụp: ${counts.need_screenshot ?? 0}`,
     `Đã xong: ${counts.done ?? 0}`,
     `Đã bỏ qua: ${counts.skipped ?? 0}`,
+    `Lỗi đã dừng: ${counts.error ?? 0}`,
   ].join("\n");
+}
+
+async function retryErrors(db) {
+  const { meta } = await db.prepare(
+    "UPDATE queue_items SET status = 'pending', note = NULL, processed_at = NULL WHERE status = 'error'",
+  ).run();
+  return meta.changes
+    ? `🔁 Đã đưa ${meta.changes} mục lỗi về hàng đợi. Gõ /run để xử lý ngay.`
+    : "Không có mục lỗi nào cần thử lại.";
+}
+
+// A reply to the bot's alert, or to the original link, supplies the missing media.
+async function findAwaitingMedia(db, reply, chatId) {
+  if (!reply) return [];
+  const urls = extractUrls(reply.text || reply.caption || "");
+  const { results } = await db.prepare(`
+    SELECT id, text_content, urls_json FROM queue_items
+    WHERE chat_id = ? AND status = 'need_screenshot' AND (
+      telegram_message_id = ? OR EXISTS (
+        SELECT 1 FROM json_each(urls_json) WHERE value IN (SELECT value FROM json_each(?))
+      )
+    ) ORDER BY created_at
+  `).bind(chatId, reply.message_id ?? null, JSON.stringify(urls)).all();
+  return results;
 }
 
 async function storeMessage(db, message, chatId, text, urls, photoId) {
@@ -179,12 +204,13 @@ async function telegramWebhook(request, env) {
   const urls = extractUrls(cleaned);
   const photoId = extractPhotoFileId(message);
   const combo = cleaned !== content && (urls.length > 0 || Boolean(photoId));
-  if (command === "/start" || command === "/status" || (command === "/run" && !combo)) {
+  if (command === "/start" || command === "/status" || command === "/retry" || (command === "/run" && !combo)) {
     let reply = START_MESSAGE;
     if (command === "/status") reply = await statusMessage(env.DB);
+    if (command === "/retry") reply = await retryErrors(env.DB);
     if (command === "/run") {
       reply = await dispatchQueue(env) ??
-        "🚀 Đã kích hoạt xử lý trên mây (GitHub Actions)! Chờ khoảng 1–2 phút sẽ có báo cáo và link đọc bài mới ngay tại đây.";
+        "🚀 Đã kích hoạt xử lý trên mây (GitHub Actions)! Chờ khoảng 2–5 phút sẽ có báo cáo và link đọc bài mới ngay tại đây.";
     }
     try {
       await sendMessage(env, chatId, reply);
@@ -195,14 +221,25 @@ async function telegramWebhook(request, env) {
     return Response.json({ ok: true });
   }
 
-  const text = combo ? cleaned : content;
+  let text = combo ? cleaned : content;
   if (!text && urls.length === 0 && !photoId) {
     return Response.json({ ok: true, ignored: "empty" });
   }
+  const awaiting = photoId ? await findAwaitingMedia(env.DB, message.reply_to_message, chatId) : [];
+  for (const row of awaiting) {
+    urls.push(...JSON.parse(row.urls_json).filter((url) => !urls.includes(url)));
+    text = [text, row.text_content].filter(Boolean).join("\n");
+  }
   const { inserted, firstInGroup } = await storeMessage(env.DB, message, chatId, text, urls, photoId);
+  if (inserted && awaiting.length) {
+    await env.DB.prepare(`
+      UPDATE queue_items SET status = 'done', note = 'Đã gửi bù ảnh/video', processed_at = ?
+      WHERE id IN (SELECT value FROM json_each(?))
+    `).bind(new Date().toISOString(), JSON.stringify(awaiting.map(({ id }) => id))).run();
+  }
   if (inserted && (firstInGroup || combo)) {
     try {
-      let reply = SAVED_MESSAGE;
+      let reply = awaiting.length ? `🔗 Đã ghép với link cũ. ${SAVED_MESSAGE}` : SAVED_MESSAGE;
       if (combo) {
         const dispatchError = await dispatchQueue(env);
         reply = dispatchError

@@ -205,7 +205,7 @@ test("Telegram commands return guidance and grouped counts without queuing comma
   }
   assert.equal(rows().length, 1);
   assert.match(replies()[1].text, /Facebook.*TikTok.*GitHub.*\/run.*\/status/);
-  assert.equal(replies()[2].text, "Chờ xử lý: 0\nCần ảnh chụp: 0\nĐã xong: 1\nĐã bỏ qua: 0");
+  assert.equal(replies()[2].text, "Chờ xử lý: 0\nCần ảnh chụp: 0\nĐã xong: 1\nĐã bỏ qua: 0\nLỗi đã dừng: 0");
 });
 
 test("/run dispatches the workflow on main and confirms a GitHub 204", async (t) => {
@@ -231,7 +231,7 @@ test("/run dispatches the workflow on main and confirms a GitHub 204", async (t)
   assert.deepEqual(rows(), []);
   assert.deepEqual(replies(), [{
     chat_id: String(chat.id),
-    text: "🚀 Đã kích hoạt xử lý trên mây (GitHub Actions)! Chờ khoảng 1–2 phút sẽ có báo cáo và link đọc bài mới ngay tại đây.",
+    text: "🚀 Đã kích hoạt xử lý trên mây (GitHub Actions)! Chờ khoảng 2–5 phút sẽ có báo cáo và link đọc bài mới ngay tại đây.",
   }]);
 });
 
@@ -374,4 +374,35 @@ test("Telegram file route requires bearer auth and streams the downloaded bytes"
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), fileBytes);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url.searchParams.get("file_id"), "a+b/c");
+});
+
+for (const [name, reply] of [
+  ["the bot alert", { message_id: 500, text: "⚠️ Không tải được:\nhttps://fb.watch/abc\nhttps://fdown.vn/" }],
+  ["the original link", { message_id: 1, text: "https://fb.watch/abc" }],
+]) {
+  test(`media replying to ${name} takes over the waiting link`, async (t) => {
+    const { webhook, ack, rows, replies } = setup(t);
+    await webhook({ message: { message_id: 1, chat, text: "https://fb.watch/abc" } });
+    await webhook({ message: { message_id: 2, chat, text: "https://fb.watch/other" } });
+    await ack({ ids: rows().map(({ id }) => id), status: "need_screenshot" });
+    await webhook({ message: { message_id: 3, chat, photo: [{ file_id: "shot" }], reply_to_message: reply } });
+    const [original, other, media] = rows();
+    assert.equal(original.status, "done");
+    assert.equal(other.status, "need_screenshot");
+    assert.equal(media.status, "pending");
+    assert.deepEqual(JSON.parse(media.urls_json), ["https://fb.watch/abc"]);
+    assert.match(replies().at(-1).text, /Đã ghép với link cũ/);
+  });
+}
+
+test("/retry returns only failed items to the queue", async (t) => {
+  const { webhook, ack, rows, replies } = setup(t);
+  await webhook({ message: { message_id: 1, chat, text: "failed" } });
+  await webhook({ message: { message_id: 2, chat, text: "finished" } });
+  const [failed, finished] = rows();
+  await ack({ ids: [failed.id], status: "error", note: "retry:3 Gemini: 503" });
+  await ack({ ids: [finished.id], status: "done" });
+  await webhook({ message: { message_id: 3, chat, text: "/retry" } });
+  assert.deepEqual(rows().map(({ status, note }) => [status, note]), [["pending", null], ["done", null]]);
+  assert.match(replies().at(-1).text, /1 mục lỗi/);
 });

@@ -127,7 +127,7 @@ function connect(settings) {
       throw Error('Tài khoản không thể ghi vào kho này. Hãy kiểm tra kho và quyền truy cập.');
     }
     await load();
-    localStorage.setItem(configKey,JSON.stringify(config));
+    sessionStorage.setItem(configKey,JSON.stringify(config));
     login.elements.token.value = '';
     $('#repo').textContent = `${config.owner}/${config.repo} · ${config.branch}`;
     login.hidden = true;
@@ -148,7 +148,7 @@ window.onbeforeunload = event => {
 };
 $('#logout').onclick = () => {
   if (pending() && !confirm('Bỏ các thay đổi chưa lưu và đăng xuất?')) return;
-  localStorage.removeItem(configKey);
+  sessionStorage.removeItem(configKey);
   config = data = layout = hashes = null;
   tab = undefined;
   dirty = false;
@@ -651,7 +651,9 @@ $('#save-radar').onclick = () => {
   run('Đang lưu radar.md…',()=>commit({radar:radar.value},'Cập nhật Radar'));
 };
 try {
-  const saved = JSON.parse(localStorage.getItem(configKey));
+  // Every GitHub Pages project of this account shares one localStorage, so the token stays in this tab only.
+  localStorage.removeItem(configKey);
+  const saved = JSON.parse(sessionStorage.getItem(configKey));
   if (saved?.token) {
     $('#logout').hidden = false;
     for (const key of ['owner','repo','branch']) login.elements[key].value = saved[key];

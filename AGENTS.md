@@ -3,7 +3,7 @@
 ## Tổng quan dự án
 Hệ thống web sách cá nhân **"Sổ Tay AI Thực Chiến: Từ Tin Mạng Đến Quy Trình Làm Việc"** lưu trữ và xuất bản hoàn toàn từ 1 repo GitHub (`ngcminh0702-source/so-tay-ai-thuc-chien`):
 - `/` (`index.html`, `assets/`): Web Đọc Sách tĩnh trên GitHub Pages (mobile-first, không cần build step).
-- `/admin` (`admin/index.html`, `admin/admin.js`, `admin/admin.css`): Web Biên Tập tĩnh trên GitHub Pages, xác thực bằng Fine-grained GitHub PAT (`Contents: Read and write`), lưu cục bộ trong `localStorage`.
+- `/admin` (`admin/index.html`, `admin/admin.js`, `admin/admin.css`): Web Biên Tập tĩnh trên GitHub Pages, xác thực bằng Fine-grained GitHub PAT (`Contents: Read and write`), chỉ giữ trong `sessionStorage` của tab (mọi trang GitHub Pages cùng tài khoản dùng chung `localStorage`).
 - `data/`: Nguồn dữ liệu duy nhất (Single Source of Truth):
   - `data/chapters.json`: Bìa sách + 6 chương cố định (`ch-1` đến `ch-6`) và các mục sách đã xuất bản.
   - `data/drafts.json`: Hàng đợi bản nháp do Trạm Windows (Gemini 2 tầng) tạo ra, chờ duyệt tại `/admin`.
@@ -59,6 +59,9 @@ Khi có repo GitHub, `repo_info` có dạng:
   "license": "MIT"
 }
 ```
+
+### Điều kiện tự xuất bản
+`auto_publish` chỉ đăng thẳng bài có link nguồn, đã xác minh được kho GitHub hoặc đã tra web, và không giống bài đã có. Các bài còn lại vào `drafts.json` kèm lý do trong `ai_notes`. Nhãn `trust_check.verdict` do `trust_label()` giới hạn theo những gì trạm thực sự kiểm tra.
 
 ## Quy tắc bảo mật & triển khai
 - KHÔNG BAO GIỜ commit token, secret, PAT, hoặc `chat_id` vào repo.

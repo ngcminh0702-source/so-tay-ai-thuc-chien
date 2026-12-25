@@ -15,8 +15,10 @@
    - Bot trả lời `✅ Đã lưu vào hàng đợi Sổ Tay AI`. (Gõ `/status` bất cứ lúc nào để xem số bài đang chờ.)
 2. **Xử lý trên điện thoại, kể cả khi tắt PC**
    - Sau khi gửi link, ảnh hoặc video và thấy bot xác nhận, gõ `/run` ngay trong Telegram hoặc chờ GitHub Actions tự kiểm tra hàng đợi mỗi 2 giờ.
-   - Sau khoảng 1–2 phút cho lượt xử lý ngắn, mở link **Đọc ngay** trong báo cáo Telegram để xem bài mới trên Web Đọc `/`. Có thể cần đợi thêm nếu hàng đợi dài hoặc GitHub Pages đang cập nhật.
-   - Bài đạt yêu cầu được xuất bản tự động. Bài bị lọc vào Skip Log. Nếu Facebook chặn tải video và chưa có ảnh, bot sẽ yêu cầu ảnh chụp màn hình.
+   - Sau khoảng 2–5 phút cho lượt xử lý ngắn, mở link **Đọc ngay** trong báo cáo Telegram để xem bài mới trên Web Đọc `/`. Có thể cần đợi thêm nếu hàng đợi dài hoặc GitHub Pages đang cập nhật.
+   - Bài có nguồn và kiểm chứng được sẽ tự xuất bản. Bài thiếu nguồn, chưa kiểm chứng được hoặc nghi trùng sẽ vào **Duyệt nháp**. Bài bị lọc vào Skip Log.
+   - Nếu không tải được video, bot sẽ nhắn yêu cầu. Hãy **trả lời (reply)** đúng tin đó kèm video hoặc ảnh để bot ghép với link cũ.
+   - Bài lỗi được thử tối đa 3 lần rồi dừng. Gõ `/retry` để đưa các bài lỗi về hàng đợi.
    - Bạn cũng có thể chạy `Xu_Ly_Sach_AI.bat` để xử lý từ máy Windows.
 3. **Quản lý bài tại `/admin`**
    - Mở **Bố cục & Bài viết** để sửa hoặc xóa bài và lưu thay đổi lên GitHub. Tab này tự mở khi hàng đợi nháp trống.
@@ -25,7 +27,7 @@
 ---
 
 ## 3. Cài đặt 1 lần duy nhất cho `/admin` (Fine-grained GitHub PAT)
-Để trang `/admin` có quyền ghi trực tiếp lên GitHub (token chỉ lưu trong `localStorage` trình duyệt của bạn, **không** lưu lên mạng):
+Để trang `/admin` có quyền ghi trực tiếp lên GitHub (token chỉ giữ trong tab đang mở, đóng tab là phải dán lại, **không** lưu lên mạng):
 1. Vào GitHub → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
 2. Ở mục **Repository access**, chọn **Only select repositories** → chọn `so-tay-ai-thuc-chien`.
 3. Ở mục **Permissions → Repository permissions → Contents**, chọn **Read and write** → bấm **Generate token** và copy.

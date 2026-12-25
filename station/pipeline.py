@@ -8,6 +8,7 @@ import hashlib
 from http.client import HTTPException
 import json
 import logging
+import math
 import mimetypes
 import os
 from pathlib import Path
@@ -27,6 +28,8 @@ GEMINI = "https://generativelanguage.googleapis.com"
 SCREENSHOT_NOTE = "Không tải được video tự động, cần gửi video hoặc ảnh chụp màn hình"
 MAX_VIDEO_BYTES = 80 * 1024 * 1024
 MAX_GEMINI_VIDEO_BYTES = 3 * 1024 * 1024
+MAX_FRAMES = 20
+MAX_AUDIO_SECONDS = 20 * 60
 FACEBOOK_DOMAINS = ("facebook.com", "fb.watch", "fb.com")
 BROWSER_HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -42,6 +45,13 @@ REPO_NAME = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+")
 NON_REPO_PATHS = {"apps", "collections", "events", "features", "marketplace",
                   "orgs", "search", "settings", "sponsors", "topics", "users"}
 URL = re.compile(r"""https?://[^\s<>"\]]+""", re.I)
+MAX_ATTEMPTS = 3
+MAX_REPORT_LINES = 8  # Telegram rejects messages longer than 4,096 characters.
+RETRY_NOTE = re.compile(r"^retry:(\d+)\b")
+README_CHARS = 6000
+README_TOTAL_CHARS = 40000
+# Taken out of the environment so yt-dlp, ffmpeg and git never inherit it.
+GITHUB_API_TOKEN = os.environ.pop("STATION_GITHUB_TOKEN", "")
 RUN_TOKEN = re.compile(r"(?<!\S)/run(?!\S)")
 
 
@@ -258,13 +268,32 @@ def extract_repos(urls, names=()):
     return list(repos.values())
 
 
+def github_headers(accept="application/vnd.github+json"):
+    headers = {"Accept": accept}
+    if GITHUB_API_TOKEN:
+        headers["Authorization"] = "Bearer " + GITHUB_API_TOKEN
+    return headers
+
+
+def repo_readme(name, limit):
+    """Return the start of the README, or None when GitHub does not provide one."""
+    try:
+        data, _ = request(f"https://api.github.com/repos/{name}/readme", service="GitHub README",
+                          headers=github_headers("application/vnd.github.raw+json"))
+    except RequestError as error:
+        logging.warning("Không đọc được README của %s (%s).", name, error.status)
+        return None
+    return data.decode("utf-8", errors="replace")[:limit]
+
+
 def verify_repos(repos):
     facts = []
+    readme_limit = min(README_CHARS, README_TOTAL_CHARS // max(1, len(repos)))
     for name in repos:
         endpoint = "https://api.github.com/repos/" + name
         try:
             info = request_json(endpoint, service="GitHub API",
-                                headers={"Accept": "application/vnd.github+json"})
+                                headers=github_headers())
         except RequestError as error:
             if error.status not in {301, 302, 404, 451}:
                 raise
@@ -275,6 +304,7 @@ def verify_repos(repos):
             "stargazers_count": info["stargazers_count"], "pushed_at": info["pushed_at"],
             "license": (info.get("license") or {}).get("spdx_id") or "NOASSERTION",
             "description": info.get("description"), "archived": info["archived"],
+            "readme_excerpt": repo_readme(name, readme_limit),
         })
     return facts
 
@@ -552,6 +582,7 @@ def validate(value, schema, path="AI"):
 class Gemini:
     def __init__(self, key):
         self.headers = {"x-goog-api-key": key}
+        self.search_used = False
 
     def upload(self, path):
         length = path.stat().st_size
@@ -583,6 +614,7 @@ class Gemini:
         return {"fileData": {"mimeType": mime, "fileUri": file["uri"]}}
 
     def generate(self, model, prompt, schema, *, media=(), effort=None, search=False):
+        self.search_used = False
         model = model.removeprefix("models/")
         endpoint = f"{GEMINI}/v1beta/models/{quote(model, safe='')}:generateContent"
         generation = {"responseMimeType": "application/json", "responseJsonSchema": schema}
@@ -633,6 +665,8 @@ class Gemini:
         candidates = response.get("candidates") or []
         if not candidates:
             raise StationError("Gemini: không có kết quả")
+        if "tools" in body:
+            self.search_used = bool((candidates[0].get("groundingMetadata") or {}).get("groundingChunks"))
         parts = candidates[0].get("content", {}).get("parts", [])
         result = "".join(part.get("text", "") for part in parts if not part.get("thought"))
         if not result.strip():
@@ -645,13 +679,45 @@ def inline_image(path):
     return {"inlineData": {"mimeType": mime, "data": base64.b64encode(path.read_bytes()).decode("ascii")}}
 
 
+def video_audio(video):
+    """Return the soundtrack as a small inline part, or None for silent videos."""
+    output = video.with_name(video.stem + "-audio.mp3")
+    try:
+        result = run_tool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+                                     "-i", str(video), "-vn", "-ac", "1", "-ar", "16000",
+                                     "-b:a", "32k", "-t", str(MAX_AUDIO_SECONDS), str(output)])
+    except StationError as error:
+        logging.warning("%s", error)
+        return None
+    if result.returncode or not output.is_file() or not output.stat().st_size:
+        logging.warning("Không tách được âm thanh từ %s, chỉ dùng khung hình.", video.name)
+        return None
+    data = base64.b64encode(output.read_bytes()).decode("ascii")
+    return {"inlineData": {"mimeType": "audio/mp3", "data": data}}
+
+
+def video_parts(videos):
+    parts = [inline_image(frame) for frame in video_frames(videos)]
+    return parts + [audio for video in videos if (audio := video_audio(video))]
+
+
+def frame_interval(video):
+    """Spread MAX_FRAMES across the video, at most one frame every three seconds."""
+    try:
+        result = run_tool("ffprobe", ["-v", "error", "-show_entries", "format=duration",
+                                      "-of", "csv=p=0", str(video)])
+        return max(3, math.ceil(float(result.stdout) / MAX_FRAMES))
+    except (StationError, ValueError, OverflowError):
+        return 10
+
+
 def video_frames(videos):
     frames = []
     for video in videos:
         pattern = video.with_name(video.stem + "-frame-%02d.jpg")
         result = run_tool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-                                     "-i", str(video), "-vf", "fps=1/30:start_time=0,scale=720:-2",
-                                     "-frames:v", "10", "-q:v", "2", str(pattern)])
+                                     "-i", str(video), "-vf", f"fps=1/{frame_interval(video)}:start_time=0,scale=720:-2",
+                                     "-frames:v", str(MAX_FRAMES), "-q:v", "4", str(pattern)])
         captured = sorted(video.parent.glob(video.stem + "-frame-*.jpg"))
         if not result.returncode and not captured:
             first = video.with_name(video.stem + "-frame-01.jpg")
@@ -707,8 +773,8 @@ def tier1(config, gemini, bundle, images, videos, metadata, folder):
                 media.append(gemini.upload(video))
                 uploaded_video = True
             else:
-                logging.info("Gemini Tầng 1: video %s vượt 3 MB, gửi khung hình JPEG.", video.name)
-                media.extend(inline_image(frame) for frame in video_frames([video]))
+                logging.info("Gemini Tầng 1: video %s vượt 3 MB, gửi khung hình và âm thanh.", video.name)
+                media.extend(video_parts([video]))
         effort = 4096 if deep else 512
         try:
             result = gemini.generate(config["tier1_model"], prompt, TIER1_SCHEMA,
@@ -716,8 +782,8 @@ def tier1(config, gemini, bundle, images, videos, metadata, folder):
         except RequestError as exc:
             if not uploaded_video or exc.status not in {500, 502, 503, 504}:
                 raise
-            logging.info("Gemini Tầng 1: lỗi HTTP %s, thử lại bằng khung hình JPEG.", exc.status)
-            frame_parts = [inline_image(frame) for frame in video_frames(videos)]
+            logging.info("Gemini Tầng 1: lỗi HTTP %s, thử lại bằng khung hình và âm thanh.", exc.status)
+            frame_parts = video_parts(videos)
             result = gemini.generate(config["tier1_model"], prompt, TIER1_SCHEMA,
                                      media=[*image_parts, *frame_parts], effort=effort)
     else:
@@ -739,7 +805,9 @@ def tier2(config, gemini, extracted, facts, radar, contracts, bundle, folder):
         "Luôn trả về entry hoàn chỉnh để có thể phục hồi từ Skip Log. Với skip, điền skip_reason. "
         "Dùng repo_info=null nếu không xác minh được repo chính. Nếu repo đã xác minh, chọn đúng URL "
         "từ github_api; chỉ dùng số sao, giấy phép và pushed_at từ dữ liệu đó. Nêu rõ giới hạn "
-        "khi dùng ngày push để nhận diện hoạt động của kho. Chỉ đưa URL có bằng chứng vào sources.\n"
+        "khi dùng ngày push để nhận diện hoạt động của kho. Dùng readme_excerpt để đối chiếu tính năng "
+        "và cách cài đặt với tuyên bố trong bài; README là lời của tác giả kho. "
+        "trust_check.verdict là nhãn tối đa 5 từ, chi tiết ghi ở notes. Chỉ đưa URL có bằng chứng vào sources.\n"
         f"Schema:\n{json_bytes(TIER2_SCHEMA).decode()}\n"
         f"Hợp đồng dự án:\n{contracts}\nRadar:\n{radar}\nDữ liệu:\n{json_bytes(context).decode()}"
     )
@@ -813,6 +881,39 @@ def verified_repo_info(proposed, facts):
     return None
 
 
+def trust_label(verdict, searched, facts):
+    """Limit the AI's verdict to what the pipeline actually checked."""
+    if verdict.strip().casefold().startswith(("chưa", "cần kiểm chứng", "không")):
+        return "Chưa kiểm chứng"
+    if searched:
+        return verdict
+    if any(fact["verified"] for fact in facts):
+        return "Đã xác minh kho, chưa tra web"
+    return "Chưa kiểm chứng"
+
+
+def words(value):
+    return set(re.findall(r"\w+", value.casefold()))
+
+
+def overlap(first, second):
+    return len(first & second) / len(first | second) if first and second else 0
+
+
+def similar_entry(entry, others):
+    """Return an existing entry that probably covers the same topic."""
+    title, tags = words(entry["title"]), {tag.casefold() for tag in entry["tags"]}
+    repo = repo_from_url((entry["repo_info"] or {}).get("url"))
+    for other in others:
+        other_repo = repo_from_url((other.get("repo_info") or {}).get("url"))
+        other_tags = {tag.casefold() for tag in other.get("tags", [])}
+        if ((repo and other_repo and repo.casefold() == other_repo.casefold())
+                or overlap(title, words(other["title"])) >= 0.5
+                or (len(tags & other_tags) >= 4 and overlap(tags, other_tags) >= 0.6)):
+            return other
+    return None
+
+
 def apply_decision(data_dir, bundle, decision, *, auto_publish=True, stage="tier2", facts=(), dry_run=False):
     """Return the Worker status and whether the decision is new."""
     drafts_path = data_dir / "drafts.json"
@@ -832,17 +933,33 @@ def apply_decision(data_dir, bundle, decision, *, auto_publish=True, stage="tier
     entry = {**decision["entry"], "id": "entry-" + key,
              "created_at": timestamp, "updated_at": timestamp}
     entry["sources"] = [source for source in entry["sources"] if public_url(source["url"])]
+    known = source_urls(entry)
+    entry["sources"].extend({"label": "Bài gốc", "url": url} for url in dict.fromkeys(bundle["urls"])
+                            if public_url(url) and url not in known)
     entry["repo_info"] = verified_repo_info(entry["repo_info"], facts)
     if entry["repo_info"]:
         entry["trust_check"] = {**entry["trust_check"],
                                 "notes": entry["trust_check"]["notes"] + " Ngày hoạt động kho lấy từ GitHub pushed_at."}
     if decision["decision"] == "draft":
+        ai_notes = decision["ai_notes"]
         if auto_publish:
             title = " ".join(entry["title"].casefold().split())
             sources = source_urls(entry)
             if sources and any(" ".join(item["title"].casefold().split()) == title
                                and source_urls(item) == sources for item in published_entries(book)):
                 return "done", False
+            concerns = []
+            if not sources:
+                concerns.append("không có link nguồn")
+            if entry["trust_check"]["verdict"] == "Chưa kiểm chứng":
+                concerns.append("chưa kiểm chứng được")
+            pending = (draft["entry"] for draft in drafts["drafts"])
+            if similar := similar_entry(entry, [*published_entries(book), *pending]):
+                concerns.append(f"có thể trùng với “{similar['title']}”")
+            if concerns:
+                auto_publish = False
+                ai_notes = f"Cần bạn duyệt: {'; '.join(concerns)}. {ai_notes}".strip()
+        if auto_publish:
             chapters = {chapter["id"]: chapter for chapter in book["chapters"]}
             target = chapters.get(chapter_id) or chapters["ch-6"]
             target["entries"].append(entry)
@@ -853,7 +970,7 @@ def apply_decision(data_dir, bundle, decision, *, auto_publish=True, stage="tier
 
         drafts["drafts"].append({
             "id": "draft-" + key, "suggested_chapter_id": chapter_id,
-            "queue_item_id": key, "ai_notes": decision["ai_notes"],
+            "queue_item_id": key, "ai_notes": ai_notes,
             "created_at": timestamp, "entry": entry,
         })
         drafts["updated_at"] = timestamp
@@ -896,6 +1013,11 @@ def process_bundle(config, worker, gemini, bundle, radar, contracts, folder, dry
         facts = verify_repos(extract_repos(urls, extracted["github_repos"]))
         decision = tier2(config, gemini, extracted, facts, radar, contracts, bundle, folder)
         logging.info("Tầng 2 hoàn tất đánh giá.")
+        trust = decision["entry"]["trust_check"]
+        searched = bool(gemini and gemini.search_used)
+        trust["verdict"] = trust_label(trust["verdict"], searched, facts)
+        if not searched:
+            trust["notes"] = "Chưa tra cứu web cho bài này. " + trust["notes"]
         status, new = apply_decision(data_dir, bundle, decision, facts=facts, dry_run=dry_run,
                                      auto_publish=config.get("auto_publish", True))
     return status, new, None
@@ -908,10 +1030,15 @@ def git(*args):
     return result.stdout.strip()
 
 
-def publish(row_count):
+def sync():
+    """Start from the latest data, so /admin edits do not conflict with this run."""
     git("pull", "--rebase", "--autostash", "origin", "main")
     if git("diff", "--name-only", "--diff-filter=U"):
         raise StationError("Git còn xung đột sau khi đồng bộ. Hãy giải quyết trước khi chạy lại.")
+
+
+def publish(row_count):
+    sync()
     if git("status", "--porcelain", "--", *DATA_FILES):
         for path in DATA_FILES:
             read_json(ROOT / path)
@@ -986,22 +1113,68 @@ def screenshot_message(urls):
         guidance = "Tải MP4 bằng link hỗ trợ (" + ", ".join(helpers) + "), rồi gửi file trực tiếp cho @so_tay_AI_bot"
     return "\n".join([
         "⚠️ Không tải được video tự động trên mây từ các link sau:", *urls,
+        "Hãy trả lời (reply) tin này kèm video hoặc ảnh để bot ghép với link cũ.",
         guidance + ", hoặc gửi ảnh chụp màn hình, hoặc chạy Xu_Ly_Sach_AI.bat trên máy Windows.",
     ])
 
 
+def shorten(text, limit=110):
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
+
+def describe_result(data_dir, bundle, config):
+    """Return where a processed bundle landed and its line in the Telegram report."""
+    key = queue_key(bundle)
+    for entry in published_entries(read_json(data_dir / "chapters.json")):
+        if entry["id"] == "entry-" + key:
+            return "done", (f"📗 {shorten(entry['title'])} (Radar {entry['radar_fit']['score']}/10)\n"
+                            f"{config['reader_url'].split('#')[0]}#{entry['id']}")
+    for draft in read_json(data_dir / "drafts.json")["drafts"]:
+        if draft.get("queue_item_id") == key:
+            return "draft", f"📝 Chờ duyệt: {shorten(draft['entry']['title'])}\n{shorten(draft['ai_notes'], 200)}"
+    for item in read_json(data_dir / "skip_log.json")["items"]:
+        if item["id"] == "skip-" + key:
+            return "skipped", f"🗂 Đã lọc: {shorten(item['title'])}\n{shorten(item['reason'], 160)}"
+    return "done", None
+
+
+def record_failure(worker, bundle, notes, error):
+    """Count the attempt on the queue rows and stop retrying after MAX_ATTEMPTS."""
+    previous = [RETRY_NOTE.match(notes.get(item) or "") for item in bundle["ids"]]
+    attempt = 1 + max((int(match[1]) for match in previous if match), default=0)
+    stopped = attempt >= MAX_ATTEMPTS
+    try:
+        worker.ack(bundle, "error" if stopped else "pending", f"retry:{attempt} {shorten(str(error), 200)}")
+    except StationError as failure:
+        logging.error("Chưa ghi được số lần lỗi: %s", failure)
+    label = next(iter(bundle["urls"]), "") or shorten(bundle["text_content"], 60) or "Ảnh/video không có link"
+    action = "đã dừng, gõ /retry để thử lại" if stopped else "sẽ tự thử lại"
+    return f"❌ {shorten(label, 150)}\n{shorten(str(error), 160)} (lần {attempt}/{MAX_ATTEMPTS}, {action})"
+
+
 def run(config, args, tmp_dir):
     worker = Worker(config)
-    bundles = group_queue(worker.pending())[:args.limit]
+    rows = worker.pending()
+    notes = {row["id"]: row.get("note") for row in rows}
+    bundles = group_queue(rows)[:args.limit]
+    if getattr(args, "check_queue", False) and (output := os.environ.get("GITHUB_OUTPUT")):
+        with open(output, "a", encoding="utf-8") as stream:
+            stream.write(f"has_items={str(bool(bundles)).lower()}\n")
     if not bundles:
         logging.info("Hàng đợi trống. Không có mục cần xử lý.")
         if not args.dry_run and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
             send_telegram(config, f"Hàng đợi trống. Không có mục cần xử lý.\nĐọc ngay: {config['reader_url']}")
         return 0
+    if getattr(args, "check_queue", False):
+        logging.info("Có %d gói đang chờ.", len(bundles))
+        return 0
     push = config["git_auto_push"] and not args.dry_run
     auto_publish = config.get("auto_publish", True)
     if push and git("branch", "--show-current") != "main":
         raise StationError("Hãy chạy trạm trên nhánh main để xuất bản dữ liệu")
+    if push:
+        sync()
     gemini = (Gemini(config["gemini_api_key"])
               if config["engine"] != "codex" and config["gemini_api_key"] else None)
     logging.info("Xử lý %d gói bằng %s%s.", len(bundles), "Gemini" if gemini else "Codex",
@@ -1009,7 +1182,9 @@ def run(config, args, tmp_dir):
     radar = (ROOT / "data" / "radar.md").read_text(encoding="utf-8-sig")
     contracts = (ROOT / "AGENTS.md").read_text(encoding="utf-8-sig").split("## Quy tắc bảo mật", 1)[0]
     contracts = contracts[contracts.index("## Quy ước dữ liệu"):]
-    counts = dict.fromkeys(("done", "skipped", "need_screenshot", "error"), 0)
+    counts = dict.fromkeys(("done", "draft", "skipped", "need_screenshot", "error"), 0)
+    details = []
+    failures = []
     acknowledgments = []
     for index, bundle in enumerate(bundles, start=1):
         logging.info("Đang xử lý gói %d/%d (%d mục).", index, len(bundles), len(bundle["ids"]))
@@ -1029,13 +1204,21 @@ def run(config, args, tmp_dir):
                     worker.ack(bundle, status, SCREENSHOT_NOTE)
                 else:
                     acknowledgments.append((bundle, status))
+                    if new:
+                        status, line = describe_result(ROOT / "data", bundle, config)
+                        if line:
+                            details.append(line)
             counts[status] += int(new)
         except StationError as error:
             logging.error("Gói %d: %s", index, error)
             counts["error"] += 1
+            if not args.dry_run:
+                failures.append(record_failure(worker, bundle, notes, error))
         except (ValueError, OSError, KeyError, TypeError) as error:
             logging.error("Gói %d: dữ liệu hoặc tệp không hợp lệ (%s).", index, type(error).__name__)
             counts["error"] += 1
+            if not args.dry_run:
+                failures.append(record_failure(worker, bundle, notes, "Dữ liệu hoặc tệp không hợp lệ"))
     if push and acknowledgments:
         try:
             publish(sum(len(bundle["ids"]) for bundle, _ in acknowledgments))
@@ -1045,8 +1228,9 @@ def run(config, args, tmp_dir):
             logging.error("%s. Hàng đợi giữ nguyên để có thể chạy lại.", error)
             counts["error"] += len(acknowledgments)
             acknowledgments.clear()
-            if auto_publish:
-                counts["done"] = 0
+            details.clear()
+            failures.append("❌ Chưa đẩy được dữ liệu lên GitHub, bài vẫn nằm trong hàng đợi.")
+            counts.update(done=0, draft=0, skipped=0)
     for bundle, status in acknowledgments:
         try:
             worker.ack(bundle, status)
@@ -1054,8 +1238,7 @@ def run(config, args, tmp_dir):
             logging.error("Chưa xác nhận gói với Worker: %s", error)
             counts["error"] += 1
 
-    done_label = "Đã xuất bản mới" if auto_publish else "Nháp mới"
-    report = (f"{done_label}: {counts['done']}\nĐã lọc Skip Log: {counts['skipped']}\n"
+    report = (f"Đã xuất bản mới: {counts['done']}\nChờ duyệt: {counts['draft']}\nĐã lọc Skip Log: {counts['skipped']}\n"
               f"Cần ảnh chụp: {counts['need_screenshot']}\nLỗi: {counts['error']}")
     logging.info("\n%s", report)
     if not args.dry_run:
@@ -1065,8 +1248,11 @@ def run(config, args, tmp_dir):
                 if not push:
                     report += "\nĐã lưu cục bộ (git_auto_push=false)."
                 links = (f"Đọc ngay: {config.get('reader_url', READER_URL)}\n"
-                         f"Quản lý/Xóa bài: {config['admin_url']}")
-            send_telegram(config, f"Sổ Tay AI Thực Chiến\n{report}\n{links}")
+                         f"Quản lý/Duyệt bài: {config['admin_url']}")
+            lines = [*failures, *details]
+            if len(lines) > MAX_REPORT_LINES:
+                lines[MAX_REPORT_LINES:] = [f"… và {len(lines) - MAX_REPORT_LINES} mục khác."]
+            send_telegram(config, "\n\n".join([f"Sổ Tay AI Thực Chiến\n{report}", *lines, links]))
         except StationError as error:
             logging.error("Chưa gửi được tổng kết: %s", error)
             return 1
@@ -1076,6 +1262,8 @@ def run(config, args, tmp_dir):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Trạm xử lý Sổ Tay AI Thực Chiến")
     parser.add_argument("--dry-run", action="store_true", help="Chạy AI, bỏ qua ghi dữ liệu, Git, ACK và Telegram")
+    parser.add_argument("--check-queue", action="store_true",
+                        help="Chỉ kiểm tra hàng đợi và ghi has_items vào GITHUB_OUTPUT")
     parser.add_argument("--config", type=Path, default=STATION / "config.local.json")
     parser.add_argument("--limit", type=int, help="Số gói tối đa, tính sau khi gom album")
     args = parser.parse_args(argv)

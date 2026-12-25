@@ -5,11 +5,25 @@ const inboxDialog = $('#inbox-dialog');
 const nav = $('nav');
 const desktop = matchMedia('(min-width: 1000px)');
 const INBOX_DAYS = 7;
+const FEED_LIMIT = 5;
 const DAY_MS = 86400_000;
 const INBOX_SEEN_KEY = 'sotay_ai_inbox_seen';
 const entryAnchor = id => 'entry-' + String(id).replace(/^entry-/, '').replace(/[^a-z0-9_-]/gi, '-');
 const chapterTitle = chapter => chapter.title.replace(/^Chương\s+\d+\s*[:—–-]\s*/i, '');
 let selected = '', chapters, skipCount;
+
+const shorten = (text, limit) => text.length > limit ? text.slice(0, limit - 1).trimEnd() + '…' : text;
+
+function openEntry(anchor) {
+  const target = document.getElementById(anchor);
+  if (!target) return;
+  if (target.hidden) $('#reset').click();
+  const details = target.querySelector('details');
+  if (details) details.open = true;
+  target.focus({preventScroll:true});
+  target.scrollIntoView();
+  return target;
+}
 
 function collectRecentInbox(book, skipLog, now = Date.now()) {
   const inbox = [];
@@ -134,41 +148,41 @@ function setupInbox(book, skipLog, updatePublished) {
     for (const item of inbox) inboxSeen.add(item.id);
     refresh();
   };
+  function show(item) {
+    inboxSeen.add(item.id);
+    refresh();
+    inboxDialog.close();
+    clearTimeout(highlightTimer);
+    highlighted?.classList.remove('inbox-highlight');
+    highlighted = openEntry(item.targetAnchor);
+    highlighted?.classList.add('inbox-highlight');
+    highlightTimer = setTimeout(() => highlighted?.classList.remove('inbox-highlight'), 1800);
+  }
   newFeed.onclick = event => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    const all = button.id === 'new-feed-read';
-    if (!all && !button.hasAttribute('data-mark-read')) return;
+    const control = event.target.closest('a, button');
+    if (!control) return;
+    if (control.id === 'new-feed-more') return open.click();
+    if (control.matches('a')) {
+      event.preventDefault();
+      const item = inbox.find(item => String(item.id) === control.dataset.id);
+      if (item) show(item);
+      return;
+    }
+    const all = control.id === 'new-feed-read';
     for (const item of inbox) {
-      if (item.kind === 'published' && (all || String(item.id) === button.dataset.markRead)) {
+      if (item.kind === 'published' && (all || String(item.id) === control.dataset.markRead)) {
         inboxSeen.add(item.id);
       }
     }
     refresh();
-    (newFeed.querySelector('article:not([hidden]) [data-mark-read]') ??
-      (newFeed.hidden ? $('#query') : $('#new-feed-read'))).focus({preventScroll:true});
+    (newFeed.querySelector('[data-mark-read]') ?? $('#query')).focus({preventScroll:true});
   };
   list.onclick = event => {
     const button = event.target.closest('button');
     if (!button) return;
     const item = inbox.find(item => String(item.id) === button.dataset.id);
     if (!item) return;
-    // Published unread items open in the feed, where the reader can mark them as seen.
-    if (!newFeed.contains(document.getElementById(item.targetAnchor))) {
-      inboxSeen.add(item.id);
-      refresh();
-    }
-    inboxDialog.close();
-
-    const target = document.getElementById(item.targetAnchor);
-    if (target.hidden) $('#reset').click();
-    clearTimeout(highlightTimer);
-    highlighted?.classList.remove('inbox-highlight');
-    highlighted = target;
-    target.classList.add('inbox-highlight');
-    highlightTimer = setTimeout(() => target.classList.remove('inbox-highlight'), 1800);
-    target.focus({preventScroll:true});
-    target.scrollIntoView();
+    show(item);
   };
   refresh();
   open.disabled = false;
@@ -184,6 +198,14 @@ $('#open').onclick = () => drawer.showModal();
 $('#close').onclick = () => drawer.close();
 drawer.onclick = event => { if (event.target === drawer || event.target.closest('a')) drawer.close(); };
 $('#print').onclick = () => window.print();
+let closedDetails = [];
+window.addEventListener('beforeprint', () => {
+  closedDetails = [...document.querySelectorAll('article details:not([open])')];
+  for (const details of closedDetails) details.open = true;
+});
+window.addEventListener('afterprint', () => {
+  for (const details of closedDetails) details.open = false;
+});
 
 const sizes = [...document.querySelectorAll('[data-size]')];
 function resize(index) {
@@ -237,22 +259,19 @@ function cover(meta, entries) {
   });
 }
 
-function entryCard(item, chapter) {
+function entryCard(item) {
   const {status, title, tags, summary, problem, workflow_steps, radar_fit:r, trust_check:t, repo_info:repo, sources} = item;
   return `<article class="panel" id="${entryAnchor(item.id)}" tabindex="-1">
-    ${chapter ? `<div class="row new-feed-card-header">
-      <span class="badge chapter-destination">Thuộc: Chương ${e(chapter.number)} — ${e(chapterTitle(chapter))}</span>
-      <button class="primary" data-mark-read="${e(item.id)}">✓ Đã xem — Xếp về Chương ${e(chapter.number)}</button>
-    </div>` : ''}
     <div class="row">
-      <span class="badge dang_dung new-badge"${chapter ? '' : ' hidden'}>Mới</span>
+      <span class="badge dang_dung new-badge" hidden>Mới</span>
       <span class="badge ${Object.hasOwn(statuses,status) ? status : ''}">${e(statuses[status])}</span>
       <span class="badge">${icon('radar')} Radar ${e(r.score)}/10</span>
-      <span class="badge">${icon('shield')} ${e(t.verdict)}</span>
+      <span class="badge">${icon('shield')} ${e(shorten(t.verdict, 40))}</span>
     </div>
     <h3>${e(title)}</h3>
-    <div class="tags">${tags.map(tag=>`<span>#${e(tag)}</span>`).join(' ')}</div>
-    <h4>Tóm tắt</h4><p>${e(summary)}</p>
+    <div class="tags">${tags.map(tag=>`<button class="tag" data-tag="${e(tag)}">#${e(tag)}</button>`).join('')}</div>
+    <p>${e(summary)}</p>
+    <details><summary>Xem quy trình và kiểm chứng</summary>
     <h4>Vấn đề giải quyết</h4><p>${e(problem)}</p>
     <h4>Quy trình từng bước</h4><ol>${workflow_steps.map(step=>`<li>${e(step)}</li>`).join('')}</ol>
     <div class="checks">
@@ -262,21 +281,24 @@ function entryCard(item, chapter) {
     ${repo ? `<div class="repo"><b>GitHub · ${link(repo.url)}</b>
       <div>★ ${Number(repo.stars).toLocaleString('vi-VN')} sao · Commit gần nhất ${dateText(repo.last_commit)} · Giấy phép ${e(repo.license || '—')}</div></div>` : ''}
     ${sources.length ? `<h4>Nguồn tham khảo</h4><ul>${sources.map(s=>`<li>${link(s.url,s.label)}</li>`).join('')}</ul>` : ''}
+    </details>
   </article>`;
 }
 
-function renderNewFeed(newFeed, unread, entriesById, chaptersById) {
+function renderNewFeed(newFeed, unread) {
   newFeed.hidden = unread.length === 0;
+  const rest = unread.length - FEED_LIMIT;
   newFeed.innerHTML = unread.length ? `
-    <header class="new-feed-header">
-      <div class="row">
-        <h2 id="new-feed-title">Bài mới chưa đọc <span class="new-feed-count">${unread.length}</span></h2>
-        <button id="new-feed-read">Đánh dấu tất cả đã xem</button>
-      </div>
-      <p>Đọc nhanh bài mới tải lên. Bấm "Đã xem — Xếp về chương" để chuyển bài về đúng chương bên dưới.</p>
+    <header class="new-feed-header row">
+      <h2 id="new-feed-title">Bài mới chưa đọc <span class="new-feed-count">${unread.length}</span></h2>
+      <button id="new-feed-read">Đánh dấu tất cả đã xem</button>
     </header>
-    ${unread.map(item => entryCard(entriesById.get(item.id), chaptersById.get(item.chapterId))).join('')}
-    <p class="empty" hidden>Không có bài mới phù hợp với bộ lọc.</p>` : '';
+    <ul>${unread.slice(0, FEED_LIMIT).map(item => `<li>
+      <a href="#${item.targetAnchor}" data-id="${e(item.id)}">${e(item.title)}</a>
+      <span class="row"><small>${e(item.chapterLabel)}</small>
+        <button class="plain" data-mark-read="${e(item.id)}" aria-label="Đánh dấu đã xem: ${e(item.title)}">✓ Đã xem</button></span>
+    </li>`).join('')}</ul>
+    ${rest > 0 ? `<button id="new-feed-more">Xem ${rest} bài còn lại trong Hộp thư</button>` : ''}` : '';
 }
 
 function appendix(items) {
@@ -293,8 +315,6 @@ function setup(book, skipLog) {
   skipCount = items.length;
   chapters = book.chapters;
   const entries = chapters.flatMap(c=>c.entries);
-  const entriesById = new Map(entries.map(entry => [entry.id, entry]));
-  const chaptersById = new Map(chapters.map(chapter => [chapter.id, chapter]));
   const newFeed = $('#new-feed');
   cover(book.meta, entries);
   $('#links').innerHTML = `<a href="#new-feed" hidden>${icon('inbox')}Bài mới chưa đọc <b></b></a>
@@ -315,31 +335,21 @@ function setup(book, skipLog) {
   const feedLink = $('#links a[href="#new-feed"]');
   const links = [...nav.querySelectorAll('a')];
   const coverLink = $('#links a[href="#cover"]');
-  let feedCards = new Map();
-  const index = entries.map(x=>normalize([x.title,x.summary,x.problem,...x.workflow_steps,...x.tags,
-    ...Object.values(x.trust_check),x.repo_info?.url].join(' ')));
+  const index = chapters.flatMap(c=>c.entries.map(x=>normalize([c.title,x.title,x.summary,x.problem,...x.workflow_steps,...x.tags,
+    ...Object.values(x.trust_check),x.repo_info?.url].join(' '))));
   function filter() {
-    const query = normalize($('#query').value.trim());
-    const active = Boolean(query || selected);
+    const terms = normalize($('#query').value).split(/[\s#]+/).filter(Boolean);
+    const active = Boolean(terms.length || selected);
     let count = 0;
-    let feedMatches = 0;
     cards.forEach((card,i) => {
-      card.hidden = !!((selected && entries[i].status !== selected) || !index[i].includes(query));
+      card.hidden = !!((selected && entries[i].status !== selected) || !terms.every(term => index[i].includes(term)));
       if (!card.hidden) count++;
-      const feedCard = feedCards.get(entries[i].id);
-      if (feedCard) {
-        feedCard.hidden = card.hidden;
-        if (!feedCard.hidden) feedMatches++;
-      }
     });
-    if (feedCards.size) newFeed.querySelector('.empty').hidden = feedMatches > 0;
     for (const c of chapters) {
       const section = document.getElementById(c.id);
-      const n = section.querySelectorAll('article:not([hidden], .in-new-feed)').length;
+      const n = section.querySelectorAll('article:not([hidden])').length;
       $(`a[href="#${c.id}"] b`).textContent = n;
-      const empty = section.querySelector('.empty');
-      const inFeed = section.querySelector('article.in-new-feed:not([hidden])');
-      empty.hidden = n !== 0 || Boolean(inFeed);
+      section.querySelector('.empty').hidden = n !== 0;
       section.classList.toggle('unmatched',active && n===0);
     }
     for (const button of $('#filters').children) button.setAttribute('aria-pressed',button.value === selected);
@@ -351,23 +361,19 @@ function setup(book, skipLog) {
     const button = event.target.closest('button');
     if (button) { selected = button.value; filter(); }
   };
+  $('#chapters').onclick = event => {
+    const tag = event.target.closest('[data-tag]');
+    if (!tag) return;
+    $('#query').value = tag.dataset.tag;
+    selected = '';
+    filter();
+    $('#browse').scrollIntoView();
+  };
   $('#reset').onclick = () => { selected = $('#query').value = ''; filter(); };
   setupInbox(book, skipLog, (published, inboxSeen) => {
     const unread = published.filter(item => !inboxSeen.has(item.id));
     const recentIds = new Set(published.map(item => item.id));
-    // Keep the canonical anchor on the on-screen copy as it moves between sections.
-    if (unread.length !== feedCards.size || unread.some(item => !feedCards.has(item.id))) {
-      const unreadIds = new Set(unread.map(item => item.id));
-      newFeed.replaceChildren();
-      cards.forEach((card, i) => {
-        const id = entries[i].id;
-        card.classList.toggle('in-new-feed', unreadIds.has(id));
-        if (unreadIds.has(id)) card.removeAttribute('id');
-        else card.id = entryAnchor(id);
-      });
-      renderNewFeed(newFeed, unread, entriesById, chaptersById);
-      feedCards = new Map([...newFeed.querySelectorAll('article')].map((card, i) => [unread[i].id, card]));
-    }
+    renderNewFeed(newFeed, unread);
     cards.forEach((card, i) => {
       card.querySelector('.new-badge').hidden = !recentIds.has(entries[i].id);
     });
@@ -386,12 +392,17 @@ function setup(book, skipLog) {
     for (const a of links) a.setAttribute('aria-current', a===active ? 'location' : 'false');
   }
   window.addEventListener('scroll',highlight,{passive:true});
-  window.addEventListener('hashchange',highlight);
-  document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  highlight();
+  function followHash() {
+    const anchor = location.hash.slice(1);
+    if (anchor.startsWith('entry-')) openEntry(anchor);
+    else document.getElementById(anchor)?.scrollIntoView();
+    highlight();
+  }
+  window.addEventListener('hashchange',followHash);
+  followHash();
 }
 async function read(path) {
-  const response = await fetch(path);
+  const response = await fetch(path, {cache:'no-cache'});
   if (!response.ok) throw new Error(path);
   return response.json();
 }

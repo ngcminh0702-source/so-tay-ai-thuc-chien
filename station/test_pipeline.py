@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import shutil
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -381,6 +382,101 @@ class DataTests(unittest.TestCase):
         self.assertIsNone(item["original_draft"]["repo_info"])
         self.assertEqual(item["original_draft"]["workflow_steps"], ["Mở bộ mẫu."])
         pipeline.validate(item["original_draft"], pipeline.ENTRY_SCHEMA)
+
+    def test_auto_publish_sends_doubtful_entries_to_drafts(self):
+        def apply(name, change, urls=()):
+            decision = self.decision("draft")
+            change(decision["entry"])
+            bundle = pipeline.group_queue([row(name, urls=urls)])[0]
+            self.assertEqual(pipeline.apply_decision(self.data, bundle, decision), ("done", True))
+            return pipeline.read_json(self.drafts_path)["drafts"]
+
+        def topic(entry):
+            entry.update(title="Everything Claude Code (ECC): Tham khảo kiến trúc tối ưu harness, kiểm soát "
+                               "bằng chứng và tiết kiệm token", repo_info=None)
+
+        def same_topic(entry):
+            topic(entry)
+            entry.update(title="Tham khảo kiến trúc quy trình ECC (Everything Claude Code) để tối ưu AI agent "
+                               "và tiết kiệm token", sources=[])
+
+        self.assertEqual(apply("first", topic), [])
+        drafts = apply("second", same_topic, ["https://vt.tiktok.com/abc/"])
+        self.assertIn("có thể trùng", drafts[-1]["ai_notes"])
+        self.assertEqual(drafts[-1]["entry"]["sources"],
+                         [{"label": "Bài gốc", "url": "https://vt.tiktok.com/abc/"}])
+        drafts = apply("third", lambda entry: entry.update(title="Khác hẳn", sources=[]))
+        self.assertIn("không có link nguồn", drafts[-1]["ai_notes"])
+        drafts = apply("fourth", lambda entry: entry.update(
+            title="Chủ đề thứ tư", trust_check={"verdict": "Chưa kiểm chứng", "notes": ""}))
+        self.assertIn("chưa kiểm chứng được", drafts[-1]["ai_notes"])
+        self.assertEqual(len(drafts), 3)
+
+    def test_failures_are_counted_then_stopped(self):
+        config = {"worker_url": "https://example.com", "station_api_key": "mock", "git_auto_push": False,
+                  "engine": "gemini_api", "gemini_api_key": "mock", "reader_url": "https://example.com/",
+                  "admin_url": "https://example.com/admin"}
+        args = SimpleNamespace(limit=None, dry_run=False)
+        for note, status, attempt in ((None, "pending", 1), ("retry:1 x", "pending", 2), ("retry:2 x", "error", 3)):
+            pending = [{**row("a", urls=["https://example.com/post"]), "note": note}]
+            with (self.subTest(note=note), self.assertLogs(level="ERROR"),
+                  patch.object(pipeline.Worker, "pending", return_value=pending),
+                  patch.object(pipeline.Worker, "ack") as ack,
+                  patch.object(pipeline, "send_telegram") as notify,
+                  patch.object(pipeline, "process_bundle", side_effect=pipeline.RequestError("Gemini", 503))):
+                self.assertEqual(pipeline.run(config, args, self.data), 1)
+                self.assertEqual(ack.call_args.args[1:], (status, f"retry:{attempt} Gemini: 503"))
+                self.assertIn(f"lần {attempt}/3", notify.call_args.args[1])
+                self.assertIn("https://example.com/post", notify.call_args.args[1])
+
+    def test_report_links_to_the_published_entry(self):
+        bundle = pipeline.group_queue([row("queue-report")])[0]
+        pipeline.apply_decision(self.data, bundle, self.decision("draft"))
+        kind, line = pipeline.describe_result(self.data, bundle, {"reader_url": "https://example.com/book/"})
+        self.assertEqual(kind, "done")
+        self.assertIn("Kho công cụ tiếng Việt", line)
+        self.assertIn("https://example.com/book/#entry-" + pipeline.queue_key(bundle), line)
+
+    def test_check_queue_reports_without_processing(self):
+        output = self.data / "output"
+        args = SimpleNamespace(limit=None, dry_run=False, check_queue=True)
+        for pending, expected in (([], "false"), ([row("a")], "true")):
+            output.write_text("")
+            with (patch.dict(pipeline.os.environ, {"GITHUB_OUTPUT": str(output)}),
+                  patch.object(pipeline.Worker, "pending", return_value=pending),
+                  patch.object(pipeline, "process_bundle") as process):
+                self.assertEqual(pipeline.run({"worker_url": "https://example.com", "station_api_key": "x"},
+                                              args, self.data), 0)
+                process.assert_not_called()
+            self.assertEqual(output.read_text(), f"has_items={expected}\n")
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_label_never_exceeds_the_checks_performed(self):
+        verified = [{"verified": True}]
+        self.assertEqual(pipeline.trust_label("Đã kiểm chứng", False, []), "Chưa kiểm chứng")
+        self.assertEqual(pipeline.trust_label("Đã kiểm chứng", False, verified), "Đã xác minh kho, chưa tra web")
+        self.assertEqual(pipeline.trust_label("Đã kiểm chứng", True, []), "Đã kiểm chứng")
+        self.assertEqual(pipeline.trust_label("Chưa đủ bằng chứng", True, verified), "Chưa kiểm chứng")
+
+    def test_search_counts_only_with_grounding_sources(self):
+        gemini = pipeline.Gemini("mock")
+        for metadata, expected in ({}, False), ({"groundingChunks": [{"web": {}}]}, True):
+            response = {"candidates": [{"content": {"parts": [{"text": "{}"}]}, "groundingMetadata": metadata}]}
+            with patch.object(pipeline, "request_json", return_value=response):
+                gemini.generate("gemini-4-helium", "x", {}, search=True)
+            self.assertEqual(gemini.search_used, expected)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "cần ffmpeg")
+    def test_large_video_keeps_audio_and_dense_frames(self):
+        with tempfile.TemporaryDirectory() as work:
+            video = Path(work) / "clip.mp4"
+            pipeline.run_tool("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", "testsrc=d=30:r=5",
+                                         "-f", "lavfi", "-i", "sine=d=30", "-shortest", str(video)])
+            parts = pipeline.video_parts([video])
+        types = [part["inlineData"]["mimeType"] for part in parts]
+        self.assertEqual(types[-1], "audio/mp3")
+        self.assertGreaterEqual(types.count("image/jpeg"), 8)
 
 
 if __name__ == "__main__":
