@@ -8,6 +8,7 @@ import hashlib
 from http.client import HTTPException
 import json
 import logging
+from logging.handlers import RotatingFileHandler
 import math
 import mimetypes
 import os
@@ -48,7 +49,9 @@ URL = re.compile(r"""https?://[^\s<>"\]]+""", re.I)
 MAX_ATTEMPTS = 3
 READY_SCORE = 8  # data/radar.md: 8–10 means it applies to current work.
 MAX_REPORT_LINES = 8  # Telegram rejects messages longer than 4,096 characters.
-RETRY_NOTE = re.compile(r"^retry:(\d+)\b")
+# Facebook and TikTok block GitHub's servers, so those items wait for the home PC.
+HOME_PREFIX = "home:"
+RETRY_NOTE = re.compile(r"^(?:home:)?retry:(\d+)\b")
 README_CHARS = 6000
 README_TOTAL_CHARS = 40000
 # Taken out of the environment so yt-dlp, ffmpeg and git never inherit it.
@@ -181,7 +184,8 @@ def run_tool(name, args, *, cwd=ROOT, prompt=None, timeout=600):
         raise StationError(f"Không tìm thấy {name} trong PATH hoặc thư mục cài đặt chuẩn")
     try:
         return subprocess.run([binary, *args], cwd=cwd, input=prompt, capture_output=True,
-                              encoding="utf-8", errors="replace", timeout=timeout, check=False)
+                              encoding="utf-8", errors="replace", timeout=timeout, check=False,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired) as error:
         raise StationError(f"{name}: {type(error).__name__}") from None
 
@@ -1145,13 +1149,26 @@ def describe_result(data_dir, bundle, config):
     return "done", None
 
 
+def waits_for_home(bundle, notes):
+    return any((notes.get(item) or "").startswith(HOME_PREFIX) for item in bundle["ids"])
+
+
+def home_message(urls):
+    return "\n".join([
+        "🏠 Facebook/TikTok chặn máy chủ GitHub nên chưa tải được:", *urls,
+        "Máy tính ở nhà sẽ tự tải và xử lý khi máy đang bật. Bạn không cần làm gì thêm.",
+        "Cần gấp thì gửi thẳng file MP4 cho @so_tay_AI_bot.",
+    ])
+
+
 def record_failure(worker, bundle, notes, error):
     """Count the attempt on the queue rows and stop retrying after MAX_ATTEMPTS."""
     previous = [RETRY_NOTE.match(notes.get(item) or "") for item in bundle["ids"]]
     attempt = 1 + max((int(match[1]) for match in previous if match), default=0)
     stopped = attempt >= MAX_ATTEMPTS
+    prefix = HOME_PREFIX if waits_for_home(bundle, notes) else ""
     try:
-        worker.ack(bundle, "error" if stopped else "pending", f"retry:{attempt} {shorten(str(error), 200)}")
+        worker.ack(bundle, "error" if stopped else "pending", f"{prefix}retry:{attempt} {shorten(str(error), 200)}")
     except StationError as failure:
         logging.error("Chưa ghi được số lần lỗi: %s", failure)
     label = next(iter(bundle["urls"]), "") or shorten(bundle["text_content"], 60) or "Ảnh/video không có link"
@@ -1163,7 +1180,13 @@ def run(config, args, tmp_dir):
     worker = Worker(config)
     rows = worker.pending()
     notes = {row["id"]: row.get("note") for row in rows}
-    bundles = group_queue(rows)[:args.limit]
+    in_cloud = os.environ.get("GITHUB_ACTIONS") == "true"
+    home_only = getattr(args, "home_only", False)
+    bundles = group_queue(rows)
+    if in_cloud or home_only:
+        # Each side takes only its own items, so the PC and GitHub never process one twice.
+        bundles = [bundle for bundle in bundles if waits_for_home(bundle, notes) == home_only]
+    bundles = bundles[:args.limit]
     if getattr(args, "check_queue", False) and (output := os.environ.get("GITHUB_OUTPUT")):
         with open(output, "a", encoding="utf-8") as stream:
             stream.write(f"has_items={str(bool(bundles)).lower()}\n")
@@ -1188,7 +1211,7 @@ def run(config, args, tmp_dir):
     radar = (ROOT / "data" / "radar.md").read_text(encoding="utf-8-sig")
     contracts = (ROOT / "AGENTS.md").read_text(encoding="utf-8-sig").split("## Quy tắc bảo mật", 1)[0]
     contracts = contracts[contracts.index("## Quy ước dữ liệu"):]
-    counts = dict.fromkeys(("done", "draft", "skipped", "need_screenshot", "error"), 0)
+    counts = dict.fromkeys(("done", "draft", "skipped", "need_screenshot", "home", "error"), 0)
     details = []
     failures = []
     acknowledgments = []
@@ -1205,7 +1228,11 @@ def run(config, args, tmp_dir):
                 with suppress(OSError):
                     folder.rmdir()
             if not args.dry_run:
-                if blocked_urls:
+                if blocked_urls and in_cloud:
+                    status = "home"
+                    worker.ack(bundle, "pending", HOME_PREFIX + "retry:0 Chờ máy ở nhà tải video")
+                    send_telegram(config, home_message(blocked_urls))
+                elif blocked_urls:
                     send_telegram(config, screenshot_message(blocked_urls))
                     worker.ack(bundle, status, SCREENSHOT_NOTE)
                 else:
@@ -1245,7 +1272,7 @@ def run(config, args, tmp_dir):
             counts["error"] += 1
 
     report = (f"Đã xuất bản mới: {counts['done']}\nChờ duyệt: {counts['draft']}\nĐã lọc Skip Log: {counts['skipped']}\n"
-              f"Cần ảnh chụp: {counts['need_screenshot']}\nLỗi: {counts['error']}")
+              f"Chờ máy ở nhà: {counts['home']}\nCần ảnh chụp: {counts['need_screenshot']}\nLỗi: {counts['error']}")
     logging.info("\n%s", report)
     if not args.dry_run:
         try:
@@ -1270,6 +1297,8 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="Chạy AI, bỏ qua ghi dữ liệu, Git, ACK và Telegram")
     parser.add_argument("--check-queue", action="store_true",
                         help="Chỉ kiểm tra hàng đợi và ghi has_items vào GITHUB_OUTPUT")
+    parser.add_argument("--home-only", action="store_true",
+                        help="Chỉ xử lý các link mà GitHub bị chặn (dùng cho lịch tự chạy trên máy ở nhà)")
     parser.add_argument("--config", type=Path, default=STATION / "config.local.json")
     parser.add_argument("--limit", type=int, help="Số gói tối đa, tính sau khi gom album")
     args = parser.parse_args(argv)
@@ -1278,8 +1307,13 @@ def main(argv=None):
     log_dir = STATION / "logs"
     log_dir.mkdir(exist_ok=True)
     log_path = log_dir / datetime.now().strftime("run_%Y%m%d_%H%M%S.log")
+    if args.home_only:
+        log_path = log_dir / "home.log"
+        handlers = [RotatingFileHandler(log_path, maxBytes=500_000, backupCount=1, encoding="utf-8")]
+    else:
+        handlers = [logging.StreamHandler(), logging.FileHandler(log_path, encoding="utf-8")]
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
-                        handlers=[logging.StreamHandler(), logging.FileHandler(log_path, encoding="utf-8")])
+                        handlers=handlers)
     logging.info("Nhật ký: %s", log_path)
     try:
         config = load_config(args.config, args.dry_run)

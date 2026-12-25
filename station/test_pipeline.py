@@ -245,6 +245,10 @@ class GeminiTests(unittest.TestCase):
 
 class DataTests(unittest.TestCase):
     def setUp(self):
+        # These tests also run inside GitHub Actions.
+        cloud = patch.dict(pipeline.os.environ, {"GITHUB_ACTIONS": ""})
+        cloud.start()
+        self.addCleanup(cloud.stop)
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.data = Path(work.name)
@@ -411,6 +415,36 @@ class DataTests(unittest.TestCase):
             trust_check={"verdict": "Chưa kiểm chứng", "notes": ""}))
         self.assertEqual(reasons, ["chưa kiểm chứng được", "không có link nguồn", "chưa sát việc của bạn"])
         self.assertEqual(self.drafts_path.read_bytes(), original)
+
+    def test_blocked_link_moves_from_github_to_the_home_pc(self):
+        config = {"worker_url": "https://example.com", "station_api_key": "mock", "git_auto_push": False,
+                  "engine": "gemini_api", "gemini_api_key": "mock", "reader_url": "https://example.com/",
+                  "admin_url": "https://example.com/admin"}
+        url = "https://vt.tiktok.com/abc/"
+
+        def run(note, cloud, home_only=False, result=None):
+            args = SimpleNamespace(limit=None, dry_run=False, home_only=home_only)
+            pending = [{**row("a", urls=[url]), "note": note}]
+            with (patch.dict(pipeline.os.environ, {"GITHUB_ACTIONS": "true" if cloud else ""}),
+                  patch.object(pipeline.Worker, "pending", return_value=pending),
+                  patch.object(pipeline.Worker, "ack") as ack,
+                  patch.object(pipeline, "send_telegram") as notify,
+                  patch.object(pipeline, "process_bundle", side_effect=[
+                      result or ("need_screenshot", True, [url])]) as process):
+                pipeline.run(config, args, self.data)
+            return process.called, ack.call_args and ack.call_args.args[1:], notify.call_args_list
+
+        called, ack, messages = run(None, cloud=True)
+        self.assertTrue(called)
+        self.assertEqual(ack[0], "pending")
+        self.assertTrue(ack[1].startswith("home:"))
+        self.assertIn("Máy tính ở nhà", messages[0].args[1])
+        self.assertFalse(run(ack[1], cloud=True)[0])
+        self.assertFalse(run(None, cloud=False, home_only=True)[0])
+        self.assertEqual(run(ack[1], cloud=False, home_only=True)[1][0], "need_screenshot")
+        with self.assertLogs(level="ERROR"):
+            failed = run(ack[1], cloud=False, home_only=True, result=pipeline.StationError("x"))
+        self.assertEqual(failed[1], ("pending", "home:retry:1 x"))
 
     def test_failures_are_counted_then_stopped(self):
         config = {"worker_url": "https://example.com", "station_api_key": "mock", "git_auto_push": False,
