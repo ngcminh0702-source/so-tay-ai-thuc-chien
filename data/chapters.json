@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-25T15:59:06+00:00"
+    "updated_at": "2026-12-25T17:04:11+00:00"
   },
   "chapters": [
     {
@@ -788,6 +788,76 @@
           ],
           "created_at": "2026-12-25T15:59:06+00:00",
           "updated_at": "2026-12-25T15:59:06+00:00"
+        },
+        {
+          "id": "entry-queue-c6d51f5617cab67bd5096a45971ce442e2c449f49125b22648a68f427c360502",
+          "title": "Tìm và cài AI Skills nhanh cho Claude Code & Codex bằng vercel-labs/skills (npx skills)",
+          "status": "can_ap_dung",
+          "tags": [
+            "agent-skills",
+            "claude-code",
+            "codex",
+            "npx-skills",
+            "cli",
+            "tu-dong-hoa"
+          ],
+          "summary": "Công cụ CLI mã nguồn mở (MIT) của Vercel Labs giúp tìm kiếm, cài đặt, kiểm tra cập nhật và quản lý các gói hướng dẫn AI Skill (SKILL.md) dùng chung cho Claude Code, Codex, Cursor và nhiều agent khác qua skills.sh.",
+          "problem": "Khi dùng AI Coding Agent cho công việc lặp lại (làm slide giảng dạy, xử lý tài liệu Office/PDF, tạo video, thiết kế web tĩnh), người dùng mất thời gian tự đi tìm từng kho skill rời rạc, copy thủ công đúng thư mục và khó đồng bộ phiên bản giữa các dự án.",
+          "workflow_steps": [
+            "Đảm bảo máy đã cài Node.js >= 22.20 (theo yêu cầu trong README của kho).",
+            "Nếu không muốn gửi telemetry ẩn danh, đặt biến môi trường DISABLE_TELEMETRY=1 hoặc DO_NOT_TRACK=1 trước khi chạy.",
+            "Tìm skill theo nhu cầu ngay trong terminal bằng lệnh: npx skills find presentation slides (hoặc thay từ khóa phù hợp công việc).",
+            "Kiểm tra kỹ kho nguồn, giấy phép và nội dung file SKILL.md trước khi cài (đặc biệt với skill từ bên thứ ba).",
+            "Cài thử theo dự án hoặc toàn cục (-g), ví dụ theo README: npx skills add vercel-labs/agent-skills --skill web-design-guidelines -a claude-code (hoặc thử lệnh cài find-skills được nêu trong video: npx skills add https://github.com/vercel-labs/skills --skill find-skills nếu skill đó có trong kho).",
+            "Dùng npx skills use <source>@<skill> --agent claude-code để chạy thử một skill mà chưa cần cài cố định.",
+            "Khi chốt bộ skill ổn định cho dự án (ví dụ tạo slide bài giảng ATTP bằng lewislulu/html-ppt-skill hoặc xử lý docx/xlsx/pdf/pptx từ anthropics/skills), dùng npx skills list, check, update và khôi phục từ skills-lock.json bằng npx skills install."
+          ],
+          "radar_fit": {
+            "score": 8,
+            "reason": "Khớp trực tiếp mục tiêu đóng gói và tái sử dụng AI Skills trong Radar, dùng miễn phí (MIT) và hỗ trợ phối hợp đa AI (Codex, Claude Code, Cursor...) giúp tiết kiệm thời gian; đồng thời mở ra nguồn skill hữu ích cho slide đào tạo ATTP (html-ppt-skill) và xử lý tài liệu Office/PDF (anthropics/skills)."
+          },
+          "trust_check": {
+            "verdict": "Đã xác minh kho, chưa tra web",
+            "notes": "Chưa tra cứu web cho bài này. Kho chính vercel-labs/skills đã xác minh qua GitHub API: 45.050 sao, giấy phép MIT, không archived, pushed_at 2026-12-23T06:25:26Z. Giới hạn: ngày pushed_at chỉ cho biết có lần đẩy mã gần nhất lên kho, không chứng minh chất lượng bản phát hành, mức độ bảo trì từng nhánh hay độ ổn định thực tế. README là lời của tác giả kho, xác nhận các lệnh CLI npx skills find/add/use/list/check/update/install, yêu cầu Node.js >= 22.20, hỗ trợ Claude Code/Codex/Cursor/OpenCode và lưu ý công cụ gửi telemetry ẩn danh mặc định. Các kho xuất hiện trong ảnh chụp màn hình video cũng đã xác minh tồn tại và không archived: heygen-com/hyperframes (113.738 sao, Apache-2.0, pushed_at 2026-12-25), anthropics/skills (212.175 sao, giấy phép NOASSERTION theo GitHub API dù README nêu nhiều skill là Apache 2.0, pushed_at 2026-12-22), JimLiu/baoyu-skills (28.723 sao, MIT, pushed_at 2026-11-20), lewislulu/html-ppt-skill (9.539 sao, MIT, pushed_at 2026-09-14). Chưa kiểm chứng được từ dữ liệu được cung cấp: sự tồn tại cụ thể của skill tên find-skills bên trong repo vercel-labs/skills (do README bị cắt đoạn), thứ hạng #1 trên skills.sh, con số 3,0M lên 4,1M lượt cài, tốc độ cài 48 giây, lượt cài từng skill trong terminal minh họa và việc dùng trực tiếp trong Tab Code trên app Claude. Ngày hoạt động kho lấy từ GitHub pushed_at."
+          },
+          "repo_info": {
+            "url": "https://github.com/vercel-labs/skills",
+            "stars": 45050,
+            "last_commit": "2026-12-23",
+            "license": "MIT"
+          },
+          "sources": [
+            {
+              "label": "GitHub vercel-labs/skills (kho chính)",
+              "url": "https://github.com/vercel-labs/skills"
+            },
+            {
+              "label": "Video TikTok gốc (@hc.antigravity)",
+              "url": "https://www.tiktok.com/@hc.antigravity/video/7723145417373781300?_r=1&_t=ZS-9CWjwnrHuUy"
+            },
+            {
+              "label": "GitHub anthropics/skills",
+              "url": "https://github.com/anthropics/skills"
+            },
+            {
+              "label": "GitHub lewislulu/html-ppt-skill",
+              "url": "https://github.com/lewislulu/html-ppt-skill"
+            },
+            {
+              "label": "GitHub heygen-com/hyperframes",
+              "url": "https://github.com/heygen-com/hyperframes"
+            },
+            {
+              "label": "GitHub JimLiu/baoyu-skills",
+              "url": "https://github.com/JimLiu/baoyu-skills"
+            },
+            {
+              "label": "Bài gốc",
+              "url": "https://vt.tiktok.com/ZSteuJ65m/"
+            }
+          ],
+          "created_at": "2026-12-25T17:04:11+00:00",
+          "updated_at": "2026-12-25T17:04:11+00:00"
         }
       ]
     },
