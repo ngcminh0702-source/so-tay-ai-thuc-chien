@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-23T09:34:09+00:00"
+    "updated_at": "2026-12-25T11:57:48+07:00"
   },
   "chapters": [
     {
@@ -687,6 +687,55 @@
           ],
           "created_at": "2026-12-23T09:34:09+00:00",
           "updated_at": "2026-12-23T09:34:09+00:00"
+        },
+        {
+          "id": "entry-queue-f8ed97409b576fe9bcb6737a6ba00358fab7f22de1818f72b7f107d495bdead2",
+          "title": "Tổng hợp 7 công cụ video AI và 3 kho GitHub đã xác minh (EffectCraft, Taste Skill, Hallmark)",
+          "status": "tham_khao",
+          "tags": [
+            "github",
+            "ai-skills",
+            "claude-code",
+            "codex",
+            "web-design",
+            "motion-graphics",
+            "vfx"
+          ],
+          "summary": "Bài đăng video liệt kê 7 công cụ hỗ trợ làm video AI nhưng kiểm chứng qua GitHub API cho thấy chỉ 3 kho có URL rõ ràng, trong đó Taste Skill và Hallmark thực chất là AI Skills thiết kế giao diện web cho coding agent chứ không phải công cụ dựng video VFX trực tiếp, còn EffectCraft là trình motion graphics và compositing mã nguồn mở viết bằng Rust đang ở bản alpha. Giá trị thực tế nhất cho công việc hiện tại nằm ở hai skill thiết kế web (phục vụ mini-tool GitHub Pages và Ban_tin_ATTP) và khả năng tự động hóa đồ họa qua CLI/MCP của EffectCraft.",
+          "problem": "Giao diện web do AI sinh ra thường rập khuôn, dễ nhận ra là mẫu mặc định, đồng thời việc làm đồ họa chuyển động và compositing thường phụ thuộc phần mềm hoặc plugin trả phí. Bên cạnh đó, các bài tổng hợp trên mạng xã hội hay trộn lẫn công cụ khác lĩnh vực và thiếu đường dẫn kiểm chứng nên cần rà soát kỹ trước khi đưa vào quy trình.",
+          "workflow_steps": [
+            "Tách đúng công dụng từng nhóm công cụ: dùng Taste Skill và Hallmark cho thiết kế website/dashboard, dùng EffectCraft cho motion graphics và compositing.",
+            "Với Taste Skill (hướng dẫn trong README của kho Leonxlnx/taste-skill), cài skill bằng lệnh npx skills add Leonxlnx/taste-skill --skill design-taste-frontend rồi cung cấp brief cùng tài sản để agent chọn bố cục, viết nội dung và kiểm tra trên trình duyệt.",
+            "Với Hallmark (hỗ trợ Claude Code, Codex, Cursor, OpenCode theo README của kho Nutlope/hallmark), chạy bước pre-flight, chọn theme từ 50 material, kiểm tra giao diện bằng scripts/sloplint.mjs --render hoặc gọi /hallmark audit <path> và /hallmark redesign <path> cho trang sẵn có.",
+            "Với EffectCraft (đang ở bản alpha v0.26.0 theo README của kho storytold/effectcraft), tạo composition gồm layer/keyframes, xuất Lottie hoặc điều khiển tác vụ qua CLI, JSON control channel hoặc MCP trên file dự án .ecproj.",
+            "Chưa tích hợp 4 công cụ còn lại được nêu tên trong video (Blender MCP, Rembg, Real-ESRGAN, FFmpeg) cho tới khi tự xác minh được đường dẫn kho chính thức và giấy phép."
+          ],
+          "radar_fit": {
+            "score": 7,
+            "reason": "Taste Skill và Hallmark khớp tốt với mảng xây dựng mini-tool web tĩnh trên GitHub Pages, giao diện Ban_tin_ATTP và đóng gói AI Skills tái sử dụng trên Claude Code/Codex; EffectCraft có tiềm năng tham khảo cho đồ họa chuyển động của kênh TikTok. Tuy nhiên điểm chỉ dừng ở 7 vì bài gốc thiếu quy trình cụ thể, diễn giải sai hai skill thiết kế web thành công cụ video, thiếu URL cho 4/7 công cụ và kèm CTA câu tương tác."
+          },
+          "trust_check": {
+            "verdict": "Chưa kiểm chứng",
+            "notes": "Chưa tra cứu web cho bài này. Đã xác minh 3/7 kho qua github_api (chưa archived). Thứ nhất, storytold/effectcraft (https://github.com/storytold/effectcraft): 10165 sao, giấy phép Apache-2.0 trên API (README ghi badge MIT OR Apache-2.0), pushed_at 2026-12-25T02:54:12Z; README nêu rõ đang ở bản alpha v0.26.0, thuần Rust và không dùng FFmpeg (khác với cách video ghép FFmpeg làm bước xuất bắt buộc), số sao cao hơn mức 9.6k hiển thị trong video. Thứ hai, Leonxlnx/taste-skill (https://github.com/Leonxlnx/taste-skill): 133308 sao, giấy phép MIT, pushed_at 2026-12-25T03:17:30Z; README mô tả là Taste Skill 2.6 giúp coding agent thiết kế website, portfolio và dashboard, không phải công cụ dựng video như video ngụ ý, số sao cao hơn mức 126.9k/127k trong video. Thứ ba, Nutlope/hallmark (https://github.com/Nutlope/hallmark): 72599 sao, giấy phép MIT, pushed_at 2026-11-11T11:56:16Z; README cho biết do Together AI tạo ra, là skill thiết kế web HTML/CSS chống giao diện kiểu AI cho Claude Code, Codex, Cursor và OpenCode, không phải công cụ xóa dấu vết AI của video, số sao cao hơn mức 68.4k trong video. Lưu ý giới hạn: mốc pushed_at chỉ phản ánh lần đẩy dữ liệu gần nhất lên kho (có thể chỉ là cập nhật tài liệu hoặc metadata), không đủ để khẳng định chất lượng mã nguồn, độ ổn định hay tần suất phát hành thực tế. Ngoài ra, nội dung README là tuyên bố tự giới thiệu của tác giả kho nên cần tự đọc mã và thử nghiệm trước khi dùng. Các mục chưa xác minh: không có URL gốc cho Blender MCP, Rembg, Real-ESRGAN, FFmpeg; trích dẫn ẩn danh và tên hai mô hình Fable 5.2, Opus 5.5 chưa có bằng chứng kiểm chứng."
+          },
+          "repo_info": null,
+          "sources": [
+            {
+              "label": "GitHub - storytold/effectcraft (đã xác minh API)",
+              "url": "https://github.com/storytold/effectcraft"
+            },
+            {
+              "label": "GitHub - Leonxlnx/taste-skill (đã xác minh API)",
+              "url": "https://github.com/Leonxlnx/taste-skill"
+            },
+            {
+              "label": "GitHub - Nutlope/hallmark (đã xác minh API)",
+              "url": "https://github.com/Nutlope/hallmark"
+            }
+          ],
+          "created_at": "2026-12-25T03:51:21+00:00",
+          "updated_at": "2026-12-25T03:51:21+00:00",
+          "similar_to": "Tuyển tập 12 kho GitHub mã nguồn mở hỗ trợ làm video, đồ họa và thiết kế bằng AI"
         }
       ]
     },
@@ -730,6 +779,53 @@
           ],
           "created_at": "2026-12-19T18:50:00+07:00",
           "updated_at": "2026-12-19T18:50:00+07:00"
+        },
+        {
+          "id": "entry-queue-ab79c28ef02587bdb769b57af1fbfbf97264482d9b677fd55af6446875cf34a3",
+          "title": "Dùng Pandera kiểm tra dữ liệu trước khi sinh hồ sơ an toàn thực phẩm",
+          "status": "can_ap_dung",
+          "tags": [
+            "Pandera",
+            "pandas",
+            "Python",
+            "an toàn thực phẩm",
+            "tự công bố",
+            "8-Gate"
+          ],
+          "summary": "Dùng Pandera để phát hiện cột thiếu, sai kiểu dữ liệu và mã trùng trước khi sinh hồ sơ Word từ bảng Excel. Gom lỗi vào một báo cáo để người phụ trách sửa dữ liệu ngay tại bước kiểm tra đầu vào.",
+          "problem": "Khi sinh hồ sơ hàng loạt, dữ liệu đầu vào bị thiếu hoặc sai có thể lọt vào tài liệu Word và chỉ được phát hiện ở bước duyệt, làm tăng số hồ sơ phải sửa hoặc sinh lại.",
+          "workflow_steps": [
+            "Chọn một mẫu hồ sơ tự công bố, rồi lập danh sách các cột đầu vào, kiểu dữ liệu và quy tắc nghiệp vụ đã được người phụ trách duyệt cho mẫu đó.",
+            "Đọc bảng nguồn bằng pandas, giữ mã nội bộ ở dạng chuỗi để giữ số 0 ở đầu. Khai báo DataFrameSchema cho các cột bắt buộc, kiểu dữ liệu, giá trị rỗng và tính duy nhất của mã nếu mỗi dòng đại diện cho một hồ sơ.",
+            "Chạy schema.validate với lazy=True trước bước sinh Word. Khi có lỗi, xuất báo cáo gồm cột, dòng nguồn nếu xác định được và quy tắc bị vi phạm, rồi đánh dấu lô cần sửa tại cổng kiểm tra đầu vào trên Google Sheets 8-Gate.",
+            "Thử toàn tuyến bằng dữ liệu giả lập. Xác nhận lô hợp lệ sinh được tệp Word có dữ liệu đúng vị trí, còn các lô thiếu cột, sai kiểu hoặc trùng mã đều có báo cáo lỗi và dừng trước bước sinh tệp."
+          ],
+          "radar_fit": {
+            "score": 9,
+            "reason": "Áp dụng trực tiếp vào quy trình pandas và docxtpl cho hồ sơ tự công bố. Kết quả kiểm tra có thể đưa vào Google Sheets 8-Gate, còn các quy tắc đầu vào có thể tái sử dụng cho những mẫu hồ sơ khác."
+          },
+          "trust_check": {
+            "verdict": "Đã xác minh tính năng thư viện, chưa xác minh kết quả thử nghiệm hồ sơ",
+            "notes": "Tài liệu chính thức của Pandera xác nhận DataFrameSchema kiểm tra cột bắt buộc, kiểu dữ liệu, giá trị rỗng và tính duy nhất, đồng thời có thể gom nhiều lỗi với lazy=True. Bài đăng chỉ có một dòng giới thiệu và liên kết, chưa cung cấp dữ liệu mẫu, mã thử nghiệm hay kết quả chạy toàn tuyến. Phạm vi kiểm tra của Pandera phụ thuộc vào bộ quy tắc được khai báo. Kết luận về tuân thủ pháp lý cần được rà soát riêng. Trường last_commit lưu ngày UTC trích từ pushed_at của GitHub API. Mốc này chỉ cho biết thời điểm ghi nhận lần đẩy lên kho, có thể liên quan đến nhánh khác và chưa xác định được ngày commit mới nhất trên nhánh mặc định hay mức độ bảo trì. Ngày hoạt động kho lấy từ GitHub pushed_at."
+          },
+          "repo_info": {
+            "url": "https://github.com/unionai-oss/pandera",
+            "stars": 4569,
+            "last_commit": "2026-12-17",
+            "license": "MIT"
+          },
+          "sources": [
+            {
+              "label": "Kho GitHub chính thức của Pandera",
+              "url": "https://github.com/unionai-oss/pandera"
+            },
+            {
+              "label": "Tài liệu Pandera về quy tắc kiểm tra DataFrame và cách gom lỗi",
+              "url": "https://pandera.readthedocs.io/en/stable/dataframe_schemas.html"
+            }
+          ],
+          "created_at": "2026-12-19T19:52:30+07:00",
+          "updated_at": "2026-12-19T19:52:30+07:00"
         }
       ]
     }
