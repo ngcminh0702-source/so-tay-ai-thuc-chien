@@ -24,7 +24,7 @@
         "desc": "Toàn bộ kiến thức được gom về đúng 6 chương cố định, tìm kiếm trong vài giây và liên tục cập nhật theo những ý tưởng mới nhất."
       }
     ],
-    "updated_at": "2026-12-25T17:04:11+00:00"
+    "updated_at": "2026-12-26T16:32:27+00:00"
   },
   "chapters": [
     {
@@ -858,6 +858,54 @@
           ],
           "created_at": "2026-12-25T17:04:11+00:00",
           "updated_at": "2026-12-25T17:04:11+00:00"
+        },
+        {
+          "id": "entry-queue-c0e50161e46f79f46c9e840bc7721fa5c20fdf3ceace9cfb29374ac9ea86126a",
+          "title": "Agent Reach: CLI mã nguồn mở cho AI agent đọc web, phụ đề YouTube và MXH",
+          "status": "tham_khao",
+          "tags": [
+            "github",
+            "cli",
+            "ai-agent",
+            "codex",
+            "claude-code",
+            "youtube-transcript",
+            "read-only"
+          ],
+          "summary": "Công cụ CLI mã nguồn mở (MIT) giúp các agent cục bộ như Claude Code, Codex hay Cursor đọc và tìm kiếm dữ liệu có cấu trúc từ web, phụ đề YouTube, GitHub và nhiều nền tảng cần đăng nhập mà không tốn phí API ở bản tự cài. Dự án cũng có bản Cloud trả phí riêng cho người dùng web/app.",
+          "problem": "Tìm kiếm web tích hợp sẵn trong AI thường bị chặn ở trang yêu cầu đăng nhập, trả về dữ liệu rời rạc hoặc không trích xuất trực tiếp được phụ đề video, thảo luận trên Reddit/V2EX và issue GitHub.",
+          "workflow_steps": [
+            "Truy cập đúng kho chính chủ https://github.com/Panniantong/Agent-Reach và tự đọc kiểm tra nội dung file docs/install.md cùng mã nguồn trước khi cài (không dán lệnh cài tự động cho agent chạy mù).",
+            "Ưu tiên dùng các kênh không cần đăng nhập như đọc web, lấy phụ đề YouTube và đọc issue GitHub bằng tài khoản cục bộ trên máy có cài Codex hoặc Claude Code.",
+            "Nếu bắt buộc dùng các kênh cần phiên đăng nhập hoặc quét QR, chỉ sử dụng tài khoản phụ tách biệt để hạn chế rủi ro lộ phiên hoặc khóa tài khoản.",
+            "Ứng dụng để tóm tắt phụ đề YouTube phục vụ luyện IELTS 6.5, nghiên cứu tài liệu học thuật hoặc thu thập nguồn bài viết tham khảo hỗ trợ quy trình Ban_tin_ATTP (vẫn giữ bước người dùng duyệt lại trước khi xuất bản)."
+          ],
+          "radar_fit": {
+            "score": 7,
+            "reason": "Khớp tốt nhóm công cụ hiệu suất chung, nghiên cứu học thuật, lấy phụ đề YouTube hỗ trợ mục tiêu IELTS 6.5 và tìm nguồn tin tham khảo cho Ban_tin_ATTP, tận dụng được Codex sẵn có mà không tốn API ở bản mã nguồn mở. Chưa đạt mức ưu tiên cao (8-10) vì không xử lý trực tiếp nghiệp vụ ATTP, TCB, rà soát nhãn NĐ 37/2026 hay tự động hóa Word/Excel/Sheets 8-Gate."
+          },
+          "trust_check": {
+            "verdict": "Đã xác minh kho, chưa tra web",
+            "notes": "Chưa tra cứu web cho bài này. Đã xác minh qua github_api: kho chính chủ Panniantong/Agent-Reach tồn tại, chưa lưu trữ (archived: false), giấy phép MIT, 124.683 sao (cao hơn mức 106.9K-107K nêu trong video) và pushed_at là 2026-12-24T13:38:02Z. Giới hạn: ngày push (pushed_at) chỉ cho biết thời điểm có cập nhật đẩy lên kho (có thể chỉ là sửa README hoặc tài liệu), không đủ khẳng định chất lượng bảo trì mã nguồn hay độ ổn định thực tế. Phần trích README (là lời tự mô tả của tác giả kho, chưa có kiểm toán độc lập) khớp với tuyên bố miễn phí bản cục bộ, chỉ đọc không đăng bài, hỗ trợ Claude Code/Codex/Cursor/OpenClaw/WorkBuddy, nhắc đến 14 kênh, có lấy phụ đề/chuyển giọng nói YouTube và Xiaoyuzhou, đồng thời cung cấp URL đầy đủ bị cắt trong video là https://raw.githubusercontent.com/Panniantong/Agent-Reach/main/docs/install.md và cho biết có thêm bản Cloud trả phí theo lượt. Các tuyên bố chưa có đủ bằng chứng trong dữ liệu cung cấp: tốc độ tăng sao trong 8 tháng (thiếu ngày tạo kho), số fork 9.5k, bảng phân nhóm chi tiết 3 mức của 14 kênh (bị cắt khỏi readme_excerpt), yêu cầu khóa Groq/OpenAI riêng cho chuyển giọng nói thành chữ, cảnh báo gói giả cùng tên trên PyPI và cơ chế cụ thể việc sao chép cookie Chrome (README chỉ tự khẳng định phiên đăng nhập lưu cục bộ, không tải lên và không đọc trình quản lý mật khẩu). Ngoài ra, README có liệt kê các nhà tài trợ dịch vụ proxy/scraping trả phí. Ngày hoạt động kho lấy từ GitHub pushed_at."
+          },
+          "repo_info": {
+            "url": "https://github.com/Panniantong/Agent-Reach",
+            "stars": 124683,
+            "last_commit": "2026-12-24",
+            "license": "MIT"
+          },
+          "sources": [
+            {
+              "label": "GitHub chính chủ Agent-Reach",
+              "url": "https://github.com/Panniantong/Agent-Reach"
+            },
+            {
+              "label": "Video gốc trên TikTok",
+              "url": "https://vt.tiktok.com/ZSt8kBABX/"
+            }
+          ],
+          "created_at": "2026-12-26T16:32:27+00:00",
+          "updated_at": "2026-12-26T16:32:27+00:00"
         }
       ]
     },
